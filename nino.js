@@ -5,7 +5,8 @@ window.Nino=(({cuenta,pedido,BASE,TOKENS,K})=>{
   const LIBRE='libre',PEND='pendiente',HECHA='hecha';
   const fecha=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const hoy=()=>fecha(new Date()),azar=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
-  const mision=(nombre,minutos,icono,tipo,diaria=true,meta=0)=>({id:Date.now()*1000+azar(1000),nombre,minutos,icono,tipo,meta,app:'',diaria,semanal:false,estado:LIBRE,dia:''});
+  let ultimoId=0; // varias misiones creadas en el mismo instante no comparten número
+  const mision=(nombre,minutos,icono,tipo,diaria=true,meta=0)=>({id:ultimoId=Math.max(Date.now()*1000,ultimoId+1),nombre,minutos,icono,tipo,meta,app:'',diaria,semanal:false,estado:LIBRE,dia:''});
   const nuevo=()=>({nombre:'',tema:0,cazador:{},comprados:[],cazados:0,saldo:0,diasCaza:[],mejorRacha:0,dias:{},fotos:{},subidas:{},aplicadas:[],historial:'',ruleta:true,ahorro:true,sorpresas:true,
     misiones:[mision('Hacer la cama',15,'🛏️','foto'),mision('Lavarse los dientes',5,'🪥','aviso'),mision('Ordenar la pieza',15,'🧸','foto'),mision('Hacer las tareas',30,'📚','aviso'),
       mision('Desafío de matemáticas',10,'🧮','mate'),mision('Jefe final: ordenar el clóset',60,'🐉','foto',false),mision('Leer 20 minutos',20,'📖','tiempo',true,20)]});
@@ -56,7 +57,9 @@ window.Nino=(({cuenta,pedido,BASE,TOKENS,K})=>{
     if(D.crono){const m=buscar(D.crono.id);if(!m||m.tipo!=='tiempo'||estadoDe(m)!==LIBRE){delete D.crono;guardar()}else if(faltaCrono()<=0){delete D.crono;aprobar(m);avisos.push(`¡Presa atrapada! ${m.nombre} (+${m.minutos} min)`);guardar()}}
     const d=new Date();
     if(d.getDay()===0&&D.ahorro&&D.ahorroFecha!==hoy()){D.ahorroFecha=hoy();const min=Math.min(30,Math.floor(D.saldo/600000));if(min>0){sumar(min);anotar(`Premio por ahorrar: +${min} min`);avisos.push(`Premio por ahorrar: +${min} minutos`)}guardar()}
-    const vivas=D.misiones.filter(m=>!m.vence||m.vence>ahora||estadoDe(m)===PEND);
+    const semana=new Date();semana.setDate(semana.getDate()-7);
+    // Las de una sola vez ya cumplidas se quedan 7 días en el tablero.
+    const vivas=D.misiones.filter(m=>(!m.vence||m.vence>ahora||estadoDe(m)===PEND)&&!(m.estado===HECHA&&!m.diaria&&!m.semanal&&m.dia<fecha(semana)));
     if(vivas.length!==D.misiones.length){D.misiones=vivas;guardar()}
     const h=horaSorpresa();
     if(D.sorpresas&&d.getHours()>=h&&d.getHours()<h+3&&D.sorpresaFecha!==hoy()){
@@ -113,7 +116,7 @@ window.Nino=(({cuenta,pedido,BASE,TOKENS,K})=>{
       alDia();guardar();
       for(const id of ids)await db('DELETE',ruta()+'/ordenes/'+id);
       for(const m of D.misiones)if(estadoDe(m)===PEND&&D.fotos[m.id]&&!D.subidas[m.id]){await db('PUT',ruta()+'/fotos/'+m.id,D.fotos[m.id]);D.subidas[m.id]=true;guardar()}
-      await db('PATCH',ruta(),{estado:{nombre:D.nombre,avatar:'🦊',sinBloqueo:true,cazados:D.cazados,racha:racha(),tema:D.tema,cazador:D.cazador,comprados:D.comprados,disponible:D.saldo,misiones:D.misiones.map(resumen),app:'7.0',actualizado:Date.now()}});
+      await db('PATCH',ruta(),{estado:{nombre:D.nombre,avatar:'🦊',sinBloqueo:true,cazados:D.cazados,racha:racha(),tema:D.tema,cazador:D.cazador,comprados:D.comprados,disponible:D.saldo,misiones:D.misiones.map(resumen),app:'7.1',actualizado:Date.now()}});
       const detalle={ajustes:{todas:false,ruleta:D.ruleta,ahorro:D.ahorro,sorpresas:D.sorpresas,horarios:[]},historial:D.historial},huella=JSON.stringify(detalle);
       if(huella!==D.detalle){await db('PUT',ruta()+'/detalle',detalle);D.detalle=huella;guardar()}
     }catch(x){}

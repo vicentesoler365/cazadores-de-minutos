@@ -41,6 +41,19 @@ window.Android||(window.Android=(()=>{
     'n.salir':()=>{P={correo:P.correo};guardar()},
     'n.leer':q=>db('GET',q.ruta),'n.poner':q=>db('PUT',q.ruta,q.dato),'n.cambiar':q=>db('PATCH',q.ruta,q.dato),'n.borrar':q=>db('DELETE',q.ruta)
   };
+  // Versión nueva de la página: armar.js deja version.json junto a ella.
+  let nueva=null,mirada=0;
+  const mia=(document.querySelector('meta[name=version]')||{}).content||'',mayor=(a,b)=>{const x=a.split('.'),y=b.split('.');for(let i=0;i<3;i++)if(+(x[i]||0)!==+(y[i]||0))return +(x[i]||0)>+(y[i]||0);return false};
+  async function mirar(){
+    if(document.hidden||Date.now()-mirada<300000)return;mirada=Date.now();
+    try{const v=(await(await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).version;
+      // Si recién se recargó y GitHub todavía entrega la página anterior, se espera en vez de insistir.
+      if(mia&&mayor(v,mia)&&Date.now()-(+localStorage.getItem('recargada')||0)>600000){nueva={nombre:'v'+v,notas:'',web:true};window.refrescar&&refrescar(true)}}catch(x){mirada=0}
+  }
+  setTimeout(mirar,1500);setInterval(mirar,60000);document.addEventListener('visibilitychange',mirar);
+  const conVersion=e=>({...e,version:nueva,codigoApp:mia||'web'});
+  H.actualizar=()=>{try{localStorage.setItem('recargada',Date.now())}catch(x){}location.replace('./?v='+nueva.nombre.slice(1)+'&t='+Date.now())};
+  const estado0=H.estado;H.estado=()=>conVersion(estado0());
   const FRASES=[[/EMAIL_EXISTS/,'Ese correo ya tiene cuenta. Toca Entrar.'],[/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/,'Ese correo y contraseña no coinciden. Si todavía no tienes cuenta, toca Soy nuevo.'],[/INVALID_EMAIL|MISSING_EMAIL/,'Ese correo no está bien escrito'],
     [/TOO_MANY_ATTEMPTS/,'Demasiados intentos. Espera unos minutos o cambia tu contraseña.'],[/USER_DISABLED/,'Esa cuenta está desactivada'],[/WEAK_PASSWORD/,'La contraseña necesita al menos 6 caracteres'],[/^VENCIDA/,'Tu sesión terminó. Entra otra vez.'],
     [/^40[13]/,'Falta publicar las reglas en Firebase (Realtime Database, Reglas).'],[/^SIN_RED/,'No hay internet'],[/^LENTO/,'No pude conectarme. Revisa tu internet y prueba otra vez.']];

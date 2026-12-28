@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src http://localhost:8765 https://cazadores-de-minutos-default-rtdb.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com">
+<meta name="version" content="7.1"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self' http://localhost:8765 https://cazadores-de-minutos-default-rtdb.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cazadores"><meta name="theme-color" content="#2B7A4B"><meta name="format-detection" content="telephone=no"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-192.png"><link rel="manifest" href="app.webmanifest">
 <title>Cazadores de Minutos</title>
@@ -62,6 +62,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 li.hecha .cuerpo{background:#CDEFD3}li.hecha .estado{background:none;padding:0;color:#14602B}
 li.sorpresa .cuerpo{background:var(--oro)}li.sorpresa .cuerpo p,li.sorpresa .gana{color:var(--tinta)}
 .cronos{font-size:38px;margin-top:4px}
+.tablero{width:100%;border-collapse:separate;border-spacing:0;background:var(--papel);border:3px solid var(--tinta);border-radius:18px;overflow:hidden;margin-top:10px}
+.tablero th{font:400 16px T;text-align:left;background:var(--tinta);color:#fff;padding:8px 12px}.tablero td{padding:10px 12px;border-top:2px solid var(--linea);vertical-align:middle;overflow-wrap:anywhere}.tablero tbody tr:first-child td{border-top:0}
+.tablero td:first-child{font-size:17px;line-height:1.25}.tablero td:nth-child(2){font:400 19px T;color:var(--verde);white-space:nowrap;overflow-wrap:normal}.tablero td:last-child{width:1%;text-align:right;padding-left:0;overflow-wrap:normal}
+.tablero .em{display:inline-block;margin-right:7px}.tablero small{display:block;color:var(--suave);font-size:14px}.tablero button{width:auto;margin:0 0 5px auto;padding:7px 12px;min-height:46px;font-size:16.5px;white-space:nowrap}.tablero .cronos{font-size:24px}.tablero .cartel{white-space:nowrap}
+.tablero tr.hecha td{background:#CDEFD3}.tablero tr.hecha td:first-child{text-decoration:line-through}.cartel.timbre{background:none;color:#14602B;border:2.5px solid #14602B;display:inline-block;transform:rotate(-6deg)}.cartel.espera1{background:#FFF0B8;color:var(--tinta)}
+.ideas>div{display:flex;align-items:center;gap:10px;border-top:2px solid var(--linea);padding:4px 0}.ideas .marca{flex:1;min-width:0;margin:0}.ideas .mm{flex:none;display:flex;align-items:center;gap:3px;margin:0}.ideas .mm input{width:74px;margin:0;padding:8px}.ideas .esta{opacity:.6}
 .caja{background:var(--papel);border-radius:18px;padding:16px;margin-top:12px}
 .fila{display:flex;align-items:center;gap:14px}.fila>div{flex:1;min-width:0}
 .barra{height:20px;background:var(--fondo);border:2.5px solid var(--tinta);border-radius:12px;overflow:hidden;margin:12px 0 8px}.barra i{display:block;height:100%;background:var(--oro)}
@@ -148,7 +154,7 @@ main.entra .barra i{animation:llena .9s ease-out both}main.entra .medallas span{
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"></div><div id="hoja" hidden></div><div id="toast" hidden></div>
-<script src="dibujos.js?v=7.0"></script><script src="sonido.js?v=7.0"></script><script src="nino.js?v=7.0"></script><script src="web.js?v=7.0"></script><script src="familia.js?v=7.0"></script>
+<script src="dibujos.js?v=7.1"></script><script src="sonido.js?v=7.1"></script><script src="nino.js?v=7.1"></script><script src="web.js?v=7.1"></script><script src="familia.js?v=7.1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -179,7 +185,7 @@ function celebrar(texto,titulo,son){
 window.refrescar=async function(forzar){
   const s=await pedir('estado');
   if(antes!=null&&s.cazados>antes){const sube=S&&S.nivel&&s.nivel!==S.nivel,g=s.cazados-antes;S=s;celebrar('+'+g+' minutos');if(sube)setTimeout(()=>celebrar(s.nivel,'¡Subiste de nivel!','nivel'),2600)}
-  if(s.regalo&&!s.adulto&&s.modo==='hijo'&&vista!=='jefe'&&vista!=='padre'&&$('#hoja').hidden&&!regalando){regalando=true;S=s;abrirRegalo(s.regalo)}
+  if(s.regalo&&!(s.version&&!U.dejar)&&!s.adulto&&s.modo==='hijo'&&vista!=='jefe'&&vista!=='padre'&&$('#hoja').hidden&&!regalando){regalando=true;S=s;abrirRegalo(s.regalo)}
   if(S&&S.modo==='hijo'&&!S.dormir&&s.dormir)suena('duerme');
   antes=s.cazados;S=s;
   if(s.modo==='padre'){if(vista!=='padre'){vista='padre';hijo=null;sesion=true;hijos=null;pintar(true);await cargarHijos()}}
@@ -187,7 +193,7 @@ window.refrescar=async function(forzar){
   else if(vista==='jefe'){vista='mapa'}
   pintar(forzar);
   // La primera vez, el niño crea su cazador.
-  if(S.modo==='hijo'&&!S.adulto&&vista==='mapa'&&!(S.cazador||{}).animal&&!creado&&$('#hoja').hidden){creado=true;personalizar()}
+  if(S.modo==='hijo'&&!(S.version&&!U.dejar)&&!S.adulto&&vista==='mapa'&&!(S.cazador||{}).animal&&!creado&&$('#hoja').hidden){creado=true;personalizar()}
 };
 let creado=false,regalando=false;
 /** Tiempo que mandó el adulto desde su teléfono: llega volando. */
@@ -197,7 +203,7 @@ async function abrirRegalo(r){
 }
 function pintar(forzar){
   pintarTema(vista==='padre'?0:S.tema);document.body.classList.toggle('secreto',vista==='padre'&&!!sesion&&pestF==='admin'&&!hijo);
-  const html=vista==='padre'?vistaPadre():S.modo==='nuevo'?vistaNuevo():vista==='jefe'?vistaJefe():vista==='trofeos'?vistaTrofeos():vista==='tienda'?vistaTienda():vistaMapa();
+  const html=S.version&&!U.dejar?vistaActualizar():vista==='padre'?vistaPadre():S.modo==='nuevo'?vistaNuevo():vista==='jefe'?vistaJefe():vista==='trofeos'?vistaTrofeos():vista==='tienda'?vistaTienda():vistaMapa();
   ponerCrono();
   if(!forzar&&html===ultimo)return;
   // No redibujar mientras se escribe.
@@ -207,6 +213,20 @@ function pintar(forzar){
   const lugar=vista+'/'+(vista==='jefe'?pest:vista==='padre'?sesion+'/'+hijo+'/'+!!hijos+pestH:S.modo);
   if(lugar!==lugarAntes){lugarAntes=lugar;const m=$('main');if(m){m.classList.add('entra');setTimeout(()=>m.classList.remove('entra'),900)}}
 }
+/* ---------- actualización obligatoria: tapa todo hasta instalarla ---------- */
+const U={falla:'',va:false,permiso:false,dejar:false};
+function vistaActualizar(){
+  return `<header class="cielo">${paisaje(0)}<div class="col"><div class="tarima">${cazador(S.cazador&&S.cazador.animal?S.cazador:JEFE,2,'feliz')}</div></div></header><main class="col" style="padding-bottom:40px"><h1 style="margin-top:14px">Hay una versión nueva</h1><p style="margin-top:6px">Actualiza a la ${e(S.version.nombre)} para seguir. No se pierde nada de lo guardado.</p>
+  ${U.permiso?`<div class="falla"><strong>Falta un permiso.</strong> Un adulto enciende <strong>Permitir de esta fuente</strong> y vuelve aquí.</div><button class="verde" onclick="permisoInstalar()">${S.modo==='hijo'?'Soy adulto, dar el permiso':'Dar el permiso'}</button>`:''}
+  ${U.falla?`<div class="falla" role="alert">${e(U.falla)}</div>`:''}<button class="${U.permiso?'blanco':'verde'}" ${U.va?'disabled':''} onclick="actualizar()">${U.va?'Descargando…':U.falla||U.permiso?'Probar otra vez':'Actualizar ahora'}</button>${S.version.web?'':'<p class="nota" style="margin-top:12px">Cuando Android pregunte, toca <strong>Actualizar</strong>. Si sale Play Protect, toca Más detalles y después Instalar de todas formas.</p>'}
+  ${S.version.notas?`<details><summary>Qué trae</summary><p class="nota" style="white-space:pre-line">${e(S.version.notas)}</p></details>`:''}
+  ${S.encierro?`<h2>Mientras tanto</h2><button class="blanco" onclick="hacer('llamar')">Teléfono</button>${(S.abiertas||[]).map(libreB).join('')}`:''}
+  ${U.falla?`<button class="link" onclick="dejarPasar()">No funciona: seguir por ahora</button>`:''}</main>`;
+}
+/* Solo si falló: un adulto puede seguir hasta que se vuelva a abrir la app. */
+const comoAdulto=fn=>S.modo!=='hijo'||S.adulto?fn():pin('Solo para el Jefe','Aquí entran mamá, papá o quien cuida.',async v=>{await pedir('entrar',{pin:v});cerrar();S=await pedir('estado');await fn()});
+function dejarPasar(){comoAdulto(()=>{U.dejar=true;ultimo='';refrescar(true)})}
+function permisoInstalar(){comoAdulto(async()=>{await hacer('permisoInstalar');U.permiso=false;ultimo='';pintar(true)})}
 function ir(v){suena('pagina');vista=v;ultimo='';scrollTo(0,0);pintar(true)}
 
 /* ---------- niño ---------- */
@@ -279,11 +299,40 @@ function vistaMapa(){
   ${S.encierro?`<div class="caja"><h3>${e(S.encierro)}</h3><p class="nota">Mientras tanto puedes usar esto:</p><div class="dos"><button class="blanco" onclick="hacer('llamar')">Teléfono</button>${(S.abiertas||[]).slice(0,1).map(libreB).join('')}</div>${(S.abiertas||[]).length>1?`<div class="dos">${S.abiertas.slice(1,3).map(libreB).join('')}</div>`:''}${(S.abiertas||[]).slice(3).map(libreB).join('')}</div>`:''}
   ${S.vinculado===false?`<div class="caja fila"><span style="flex:none">${ico('enlace')}</span><div><h3>Conecta el celular de un adulto</h3><p class="nota">Se hace una sola vez, con la cuenta del administrador.</p></div><button class="blanco" style="width:auto;margin:0" onclick="pedirPin(conectar)">Conectar</button></div>`:''}
   ${S.ruleta?`<div class="caja fila"><div><h3>Trampa de la suerte</h3><p class="nota">Gírala una vez al día: de 1 a 5 minutos.</p></div><button class="oro" style="width:auto;margin:0" onclick="ruleta()">Girar</button></div>`:''}
-  <h2>Presas de hoy</h2><ol class="camino">${[...S.misiones].sort((a,b)=>turno(a)-turno(b)).map(tarjeta).join('')||'<li><p class="nota">Todavía no hay presas. Pide a un adulto que cree una misión.</p></li>'}</ol></main>${barraNav()}`;
+  <h2>Presas de hoy</h2><ol class="camino">${S.misiones.filter(m=>!unaVez(m)).sort((a,b)=>turno(a)-turno(b)).map(tarjeta).join('')||'<li><p class="nota">Todavía no hay presas. Pide a un adulto que cree una misión.</p></li>'}</ol>${tablero()}</main>${barraNav()}`;
 }
 /** Primero lo que se puede hacer ahora; lo cazado queda al final. */
 const turno=m=>m.estado==='hecha'?3:m.estado==='pendiente'?2:m.vence?0:1;
 const PRESAS={facil:'Presa fácil',media:'Presa veloz',dificil:'Presa feroz'};
+/* Tablero: misiones que se hacen una sola vez. Al cumplirlas quedan con timbre una semana y no vuelven. */
+const unaVez=m=>!m.diaria&&!m.semanal&&!m.vence;
+function tablero(){
+  const l=S.misiones.filter(unaVez).sort((a,b)=>turno(a)-turno(b)),quedan=l.filter(m=>m.estado==='libre').length;
+  const boton=m=>{
+    if(m.estado==='pendiente')return '<span class="cartel espera1">En revisión</span>';
+    if(m.estado==='hecha')return `<span class="cartel timbre">Hecha${m.dia?' '+m.dia.slice(8)+'/'+m.dia.slice(5,7):''}</span>`;
+    if(m.tipo==='foto')return `<button onclick="hacer('foto',{id:${m.id}})" aria-label="Sacar la foto de ${e(m.nombre)}">${ico('camara')}Foto</button>`;
+    if(m.tipo==='mate')return `<button onclick="mate(${m.id})">Resolver</button>`;
+    if(m.tipo==='app')return `<button onclick="hacer('abrirApp',{id:${m.id}})">Abrir</button>`;
+    if(m.tipo==='tiempo')return S.crono===m.id?'<div class="cronos t" id="crono"></div>':`<button ${S.crono?'disabled':''} onclick="hacer('cronometro',{id:${m.id}}).then(()=>refrescar(true))">Empezar</button>`;
+    return `<button class="verde" onclick="listo(${m.id})">¡La hice!</button>`};
+  return `<h2>Tablero de una sola vez</h2><p class="nota">${quedan?'Cada una se hace una vez y no vuelve. '+(quedan===1?'Queda 1.':'Quedan '+quedan+'.'):l.length?'¡Las hiciste todas! Pide a un adulto que ponga más.':'Está vacío. Pide a un adulto que ponga misiones aquí.'}</p>
+  ${l.length?`<table class="tablero"><thead><tr><th>Misión</th><th>Ganas</th><th></th></tr></thead><tbody>${l.map(m=>`<tr class="${m.estado}"><td onclick="leer(${m.id})"><span class="em">${e(m.icono||'⭐')}</span>${e(m.nombre)}${m.tipo==='tiempo'||m.tipo==='app'?`<small>${m.tipo==='app'?`Llevas ${m.avance} de ${m.meta} min`:`Dura ${m.meta} min`}</small>`:''}</td><td><b>+${m.minutos}</b></td><td>${boton(m)}</td></tr>`).join('')}</tbody></table>`:''}`;
+}
+/* El adulto elige varias de una lista y quedan todas puestas. */
+const IDEAS=[['Lavar el auto con un adulto','🧺',45],['Ordenar el clóset completo','🐉',60],['Regalar 5 juguetes que no usas','🧸',40],['Limpiar la bicicleta','🚲',25],['Bañar a la mascota','🐶',30],['Plantar una semilla','🌱',25],['Ordenar todos los libros','📚',25],['Cocinar algo con un adulto','🍳',30],['Aprender una canción','🎹',40],['Escribir una carta a la familia','⭐',30],['Leer un libro entero','📖',60],['Inventar un juego y jugarlo en familia','⚽',30]];
+function elegirIdeas(){
+  const ya=(lejos()?hijos[hijo].estado.misiones||[]:S.misiones).filter(m=>unaVez(m)&&m.estado!=='hecha').map(m=>plano(m.nombre));
+  hoja(`<h2>Tablero de una sola vez</h2><p>Marca las que quieras. Cada una se hace una vez, con foto, y no vuelve a salir.</p><div class="ideas">${IDEAS.map((x,i)=>{const esta=ya.includes(plano(x[0]));return `<div class="${esta?'esta':''}"><label class="marca"><input type="checkbox" data-i="${i}" ${esta?'disabled':''} onchange="cuentaIdeas()">${x[1]} ${x[0]}</label>${esta?'<span class="nota">Ya está</span>':`<label class="mm">+<input type="number" inputmode="numeric" id="im${i}" value="${x[2]}" aria-label="Minutos de ${x[0]}"></label>`}</div>`}).join('')}</div><button class="verde" id="bIdeas" disabled onclick="ponerIdeas()">Poner en el tablero</button><button class="blanco" onclick="${lejos()?'misionLejos':'editar'}(0,true)">Escribir otra mía</button><button class="link" onclick="cerrar()">Cancelar</button>`);
+}
+function cuentaIdeas(){const n=document.querySelectorAll('.ideas input:checked').length;$('#bIdeas').disabled=!n;$('#bIdeas').textContent=n?`Poner ${n} en el tablero`:'Poner en el tablero'}
+async function ponerIdeas(){
+  const l=[...document.querySelectorAll('.ideas input:checked')].map(x=>{const i=+x.dataset.i;return {id:0,nombre:IDEAS[i][0],icono:IDEAS[i][1],min:+$('#im'+i).value,repite:'una',tipo:'foto',app:'',meta:0}});
+  if(l.some(q=>!(q.min>=1&&q.min<=240)))return aviso('Los minutos van de 1 a 240');
+  $('#bIdeas').disabled=true;
+  if(lejos()){for(const q of l)await hacer('p.orden',{hijo,orden:{...q,tipo:'mision',modo:'foto',mision:0}});cerrar();aviso('Enviadas. Llegan en unos segundos.');await cargarHijos().catch(()=>{});ultimo='';pintar(true)}
+  else{for(const q of l)await hacer('guardarMision',q);cerrar();panel=await pedir('panel');S=await pedir('estado');ultimo='';pintar(true);aviso('Ya están en el tablero')}
+}
 function tarjeta(m){
   let accion;
   if(m.estado==='pendiente')accion=`<span class="estado">${ico('reloj')}La está revisando un adulto</span>`;
@@ -403,7 +452,7 @@ function vistaJefe(){
     <h2>Premios que se guardan</h2><p class="nota">Van al cofre y sirven para otro día. Ahora tiene ${reloj(S.disponible)}.</p><div class="dos"><button class="verde" onclick="adulto('tiempo',{min:10})">Premio +10</button><button class="blanco" onclick="adulto('tiempo',{min:-10})">Quitar 10</button></div>
     <h2>Historial</h2><div class="caja nota">${e(P.historial||'Todavía no hay movimientos.').replace(/\n/g,'<br>')}</div>`;
   }else if(pest==='misiones'){
-    c=`<button onclick="editar(0)">Crear misión</button>${S.misiones.map(m=>`<div class="caja"><h3>${e(m.icono)} ${e(m.nombre)}</h3><p class="nota">+${m.minutos} min. ${REPITE(m)}.</p><button class="blanco" onclick="editar(${m.id})">Editar</button></div>`).join('')}`;
+    c=`<button onclick="editar(0)">Crear misión</button><button class="oro" onclick="elegirIdeas()">Tablero de una sola vez</button>${S.misiones.map(m=>`<div class="caja"><h3>${e(m.icono)} ${e(m.nombre)}</h3><p class="nota">+${m.minutos} min. ${REPITE(m)}.</p><button class="blanco" onclick="editar(${m.id})">Editar</button></div>`).join('')}`;
   }else if(S.sinBloqueo&&pest==='tablet'){
     c=`<div class="caja escudo mal"><h3>Aquí no se bloquean apps</h3><p>Para poner límites usa Tiempo en pantalla, en los Ajustes de Apple.</p></div>
     <h2>A distancia</h2>${P.vinculado?`<div class="caja"><h3>Vinculado a tu teléfono</h3><button class="blanco" onclick="adulto('desvincular')">Desvincular</button></div>`:`<div class="caja"><h3>Conecta tu celular</h3><p class="nota">Entra una vez con la cuenta del administrador.</p><button onclick="conectar()">Conectar</button></div>`}
@@ -638,10 +687,14 @@ async function conectado(n){
   if(S.sinBloqueo)panel.todas=true; // no hay límite que poner
   hoja(`<div style="text-align:center"><h1 style="margin-top:22px">¡Conectados!</h1><div class="tarima">${miCazador('feliz')}</div><p>Desde tu celular ya puedes ver, aprobar y dar tiempo a ${e(n)}.</p></div>${panel.todas?'<button onclick="cerrar()">Listo</button>':'<button onclick="editarLimite()">Poner el límite diario</button><button class="link" onclick="cerrar()">Más tarde</button>'}`);
 }
-function actualizar(){aviso('Descargando…');hacer('actualizar')}
+async function actualizar(){
+  if(U.va)return;U.va=true;U.falla='';U.permiso=false;ultimo='';pintar(true);
+  try{await pedir('actualizar')}catch(m){if(/^PERMISO/.test(m))U.permiso=true;else U.falla='No se pudo actualizar. '+m}
+  U.va=false;ultimo='';pintar(true);
+}
 function camposMision(m,apps){
   const conApps=apps&&apps.length,medida=t=>t==='app'||t==='tiempo';
-  const rep=m.semanal?'semanal':m.id&&!m.diaria?'una':'diaria',tipos=[['foto','Con foto (la apruebas tú)'],['aviso','Solo avisa (la apruebas tú)']];
+  const rep=m.semanal?'semanal':m.una||(m.id&&!m.diaria)?'una':'diaria',tipos=[['foto','Con foto (la apruebas tú)'],['aviso','Solo avisa (la apruebas tú)']];
   if(apps)tipos.push(['tiempo','Con cronómetro (se aprueba sola)'],['mate','Matemáticas (se aprueba sola)']);
   if(conApps)tipos.push(['app','Usar una app (se aprueba sola)']);
   return `<label>Nombre<input id="mN" value="${e(m.nombre||'')}" maxlength="40"></label><label>Ícono</label>${elegir('mI',ICONOS,m.icono||'⭐')}
@@ -653,8 +706,8 @@ function camposMision(m,apps){
 }
 function verCampos(t){const a=$('#mApp');if(a)a.hidden=t!=='app';$('#mMeta').hidden=t!=='app'&&t!=='tiempo'}
 const leerMision=id=>({id,nombre:$('#mN').value.trim(),icono:$('#mI').dataset.v,min:+$('#mM').value,repite:$('#mR').value,tipo:$('#mT').value,app:$('#mA')?$('#mA').value:'',meta:+$('#mU').value});
-function editar(id){
-  const m=S.misiones.find(x=>x.id===id)||{};
+function editar(id,una){
+  const m=S.misiones.find(x=>x.id===id)||{una};
   hoja(`<h2>${id?'Editar misión':'Nueva misión'}</h2>${camposMision(m,panel.apps)}<button class="verde" onclick="guardarMision(${id})">Guardar misión</button>${id?`<button class="link" onclick="cerrar();adulto('borrarMision',{id:${id}})">Borrar misión</button>`:''}<button class="link" onclick="cerrar()">Cancelar</button>`);
 }
 async function guardarMision(id){
@@ -725,7 +778,7 @@ function vistaPadre(){
   }
   const s=x.estado,fotos=x.fotos||{},m=s.misiones||[],D=x.detalle,hace=Math.max(0,Math.round((Date.now()-s.actualizado)/60000)),n=Math.max(0,NIVELES.findIndex((q,i)=>(s.cazados||0)<[100,300,800,1e9][i]));
   let c;
-  if(pestH==='misiones')c=`<button class="oro" onclick="misionLejos(0)">Crear misión</button>${m.map(q=>`<div class="caja"><h3>${e(q.icono)} ${e(q.nombre)}</h3><p class="nota">+${+q.min} min${q.estado==='hecha'?'. Cumplida':q.estado==='pendiente'?'. Por revisar':''}</p>${q.tipo&&!q.vence?`<button class="blanco" onclick="misionLejos(${+q.id})">Editar</button>`:''}<button class="link" onclick="confirmar('Se borra la misión de la tablet.','Borrar misión',()=>orden({tipo:'borrar',mision:${+q.id}}))">Borrar</button></div>`).join('')}`;
+  if(pestH==='misiones')c=`<button class="oro" onclick="misionLejos(0)">Crear misión</button><button class="blanco" onclick="elegirIdeas()">Tablero de una sola vez</button>${m.map(q=>`<div class="caja"><h3>${e(q.icono)} ${e(q.nombre)}</h3><p class="nota">+${+q.min} min${q.estado==='hecha'?'. Cumplida':q.estado==='pendiente'?'. Por revisar':''}</p>${q.tipo&&!q.vence?`<button class="blanco" onclick="misionLejos(${+q.id})">Editar</button>`:''}<button class="link" onclick="confirmar('Se borra la misión de la tablet.','Borrar misión',()=>orden({tipo:'borrar',mision:${+q.id}}))">Borrar</button></div>`).join('')}`;
   else if(pestH==='apps')c=D&&D.apps?vistaApps({...D.ajustes,apps:D.apps,usado:s.usado,control:s.control,hoyTodo:s.hoyTodo}):'<div class="caja"><h3>Todavía no llegan las apps</h3><p class="nota">Abre Cazadores de Minutos en la tablet, con internet.</p></div>';
   else if(pestH==='reglas')c=D&&D.ajustes?vistaReglas({...D.ajustes,apps:D.apps||[],usado:D.usado}):'<div class="caja"><h3>Todavía no llegan las reglas</h3><p class="nota">Actualiza la app en la tablet a la versión 5.0 o posterior y ábrela con internet.</p></div>';
   else c=`<div class="caja fila"><div style="flex:none;width:96px">${cazador(s.cazador,n,'feliz')}</div><div><div class="t" style="font-size:46px">${reloj(s.disponible||0)}</div><p class="nota">${s.actualizado?(hace?'Actualizado hace '+hace+' min':'Actualizado recién'):'Esperando a la tablet'}${s.bateria>=0?', batería '+(+s.bateria)+' %':''}<br>${s.racha||0} días seguidos, ${s.cazados||0} min cazados</p></div></div>
@@ -827,8 +880,8 @@ async function codigo(){
 async function orden(o){await hacer('p.orden',{hijo,orden:o});aviso('Enviado a la tablet');await cargarHijos().catch(()=>{});ultimo='';pintar(true);setTimeout(async()=>{await cargarHijos();ultimo='';pintar()},25000)}
 function perfilLejos(){const de=hijo,s=hijos[de].estado;crear({titulo:'Su cazador',cfg:s.cazador,nombre:s.nombre,tema:s.tema||0,nivel:Math.max(0,NIVELES.findIndex((q,i)=>(s.cazados||0)<[100,300,800,1e9][i])),comprados:s.comprados||[],guardar:async q=>{await hacer('p.orden',{hijo:de,orden:{tipo:'perfil',...q}});cerrar();aviso('Enviado. Llega en unos segundos.')}})}
 function premio(min,motivo){orden({tipo:'tiempo',min,motivo,de:yo.nombre||''})}
-function misionLejos(id){
-  const x=hijos[hijo],q=(x.estado.misiones||[]).find(m=>m.id===id),m=q?{...q,minutos:q.min}:{};
+function misionLejos(id,una){
+  const x=hijos[hijo],q=(x.estado.misiones||[]).find(m=>m.id===id),m=q?{...q,minutos:q.min}:{una};
   hoja(`<h2>${id?'Editar misión':'Nueva misión'}</h2>${camposMision(m,x.detalle&&x.detalle.ajustes?x.detalle.apps||[]:null)}<button class="verde" onclick="enviarMision(${id})">${id?'Guardar cambios':'Enviar misión'}</button><button class="link" onclick="cerrar()">Cancelar</button>`);
 }
 function enviarMision(id){
