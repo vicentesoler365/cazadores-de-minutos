@@ -148,7 +148,7 @@ main.entra .barra i{animation:llena .9s ease-out both}main.entra .medallas span{
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"></div><div id="hoja" hidden></div><div id="toast" hidden></div>
-<script src="dibujos.js?v=6.1"></script><script src="sonido.js?v=6.1"></script><script src="web.js?v=6.1"></script><script src="familia.js?v=6.1"></script>
+<script src="dibujos.js?v=7.0"></script><script src="sonido.js?v=7.0"></script><script src="nino.js?v=7.0"></script><script src="web.js?v=7.0"></script><script src="familia.js?v=7.0"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -183,7 +183,7 @@ window.refrescar=async function(forzar){
   if(S&&S.modo==='hijo'&&!S.dormir&&s.dormir)suena('duerme');
   antes=s.cazados;S=s;
   if(s.modo==='padre'){if(vista!=='padre'){vista='padre';hijo=null;sesion=true;hijos=null;pintar(true);await cargarHijos()}}
-  else if(s.adulto&&vista==='jefe'){const a=panel&&panel.accesibilidad;if(forzar||a!==s.control){panel=await pedir('panel');if(a===false&&panel.accesibilidad)controlListo()}}
+  else if(s.adulto&&vista==='jefe'){const a=panel&&panel.accesibilidad;if(forzar||a!==s.control){panel=await pedir('panel');if(a===false&&panel.accesibilidad)controlListo()}if($('#resp')){panel=await pedir('panel');guiaRespaldo()}}
   else if(vista==='jefe'){vista='mapa'}
   pintar(forzar);
   // La primera vez, el niño crea su cazador.
@@ -268,14 +268,16 @@ function frase(){
 /* Cada presa suelta que vuela es una misión sin hacer. */
 const VUELO=[[47,20],[70,4],[84,42],[58,62],[34,2],[90,0]];
 function espantar(x){suena('huye');x.classList.add('huye');setTimeout(()=>x.classList.remove('huye'),1100)}
+const libreB=a=>`<button class="blanco" data-id="${e(a.app)}" onclick="hacer('abrirLibre',{app:this.dataset.id})">${e(a.nombre)}</button>`;
 function vistaMapa(){
   const sueltas=S.misiones.filter(m=>m.estado==='libre').slice(0,6),[animo,texto]=frase(),hora=reloj(S.disponible);
   return `<header class="cielo">${paisaje(S.tema)}<div class="col">${encabezado()}
   <div class="minutos t">${hora}</div><p class="bajo">${S.limite&&S.franja&&!S.dormir?'para hoy, hasta las '+e(S.cierra):'en tu cofre'}</p><p class="dice">${e(texto)}</p>
   <div class="escena">${sueltas.map((m,i)=>presa(color(m)).replace('<span ',`<span style="left:${VUELO[i][0]}%;top:${VUELO[i][1]}px;animation-delay:-${i*.7}s" onclick="espantar(this)" `)).join('')}<span onclick="saludar()">${miCazador(animo)}</span><button class="cofre ${abierto?'abierto':''}" onclick="abrir(this)" aria-label="Abrir el cofre ${COFRE_NOMBRE[nivel()]}">${cofre(nivel())}</button></div>
-  ${S.disponible>0&&!S.dormir&&!S.pausa&&!S.hoyTodo&&!S.horario&&!S.crono?'<button class="oro" onclick="hacer(\'usarMinutos\')">Usar mis minutos</button>':''}</div>${botonSonido()}</header>
+  ${S.disponible>0&&!S.dormir&&!S.pausa&&!S.hoyTodo&&!S.horario&&!S.crono&&!S.encierro?`<button class="oro" onclick="hacer('usarMinutos')${S.sinBloqueo?'.then(()=>refrescar(true))':''}">${S.usando?'Parar el reloj':'Usar mis minutos'}</button>`:''}</div>${botonSonido()}</header>
   <main class="col">${S.control===false?'<div class="falla"><strong>El control está apagado.</strong> Así no se cierra ninguna app, aunque esté bloqueada.<button class="blanco" onclick="pedirPin(guiaControl)">Soy adulto, activarlo</button></div>':''}${S.version?'<div class="caja">Hay una versión nueva. Pide a un adulto que la instale desde Jefe.</div>':''}
-  ${S.vinculado===false?`<div class="caja fila"><span style="flex:none">${ico('enlace')}</span><div><h3>Conecta el celular de un adulto</h3><p class="nota">Aquí se escribe el código de 8 números.</p></div><button class="blanco" style="width:auto;margin:0" onclick="pedirPin(conectar)">Conectar</button></div>`:''}
+  ${S.encierro?`<div class="caja"><h3>${e(S.encierro)}</h3><p class="nota">Mientras tanto puedes usar esto:</p><div class="dos"><button class="blanco" onclick="hacer('llamar')">Teléfono</button>${(S.abiertas||[]).slice(0,1).map(libreB).join('')}</div>${(S.abiertas||[]).length>1?`<div class="dos">${S.abiertas.slice(1,3).map(libreB).join('')}</div>`:''}${(S.abiertas||[]).slice(3).map(libreB).join('')}</div>`:''}
+  ${S.vinculado===false?`<div class="caja fila"><span style="flex:none">${ico('enlace')}</span><div><h3>Conecta el celular de un adulto</h3><p class="nota">Se hace una sola vez, con la cuenta del administrador.</p></div><button class="blanco" style="width:auto;margin:0" onclick="pedirPin(conectar)">Conectar</button></div>`:''}
   ${S.ruleta?`<div class="caja fila"><div><h3>Trampa de la suerte</h3><p class="nota">Gírala una vez al día: de 1 a 5 minutos.</p></div><button class="oro" style="width:auto;margin:0" onclick="ruleta()">Girar</button></div>`:''}
   <h2>Presas de hoy</h2><ol class="camino">${[...S.misiones].sort((a,b)=>turno(a)-turno(b)).map(tarjeta).join('')||'<li><p class="nota">Todavía no hay presas. Pide a un adulto que cree una misión.</p></li>'}</ol></main>${barraNav()}`;
 }
@@ -293,6 +295,17 @@ function tarjeta(m){
     :`<p>Dura ${m.meta} minutos y se aprueba sola.</p><button ${S.crono?'disabled':''} onclick="hacer('cronometro',{id:${m.id}}).then(()=>refrescar(true))">${ico('reloj')}Empezar</button>`;
   else accion=`<button class="verde" onclick="listo(${m.id})">¡Ya la hice!</button>`;
   return `<li class="${m.estado==='hecha'?'hecha':m.vence?'sorpresa':''}"><span class="parada" onclick="brinco(this);leer(${m.id})">${presa(color(m),e(m.icono||'⭐'),m.estado==='hecha')}</span><div class="cuerpo"><div class="arriba"><h3 onclick="leer(${m.id})">${e(m.nombre)}</h3><button class="oye ${leyendo===m.id?'si':''}" onclick="leer(${m.id})" aria-label="Escuchar la misión ${e(m.nombre)}">${ico('voz')}</button></div><p><span class="gana">+${m.minutos} min</span>${m.vence?'¡Sorpresa! Hasta las '+new Date(m.vence).toTimeString().slice(0,5):PRESAS[color(m)]+'. '+REPITE(m)}</p>${accion}</div></li>`;
+}
+/* Misión sin foto: queda esperando a que un adulto la apruebe. */
+async function listo(id){await hacer('listo',{id});suena('red');aviso('¡Enviada! Ahora la revisa un adulto.');refrescar(true)}
+/* Desafío de matemáticas: cinco multiplicaciones. La app comprueba las respuestas. */
+async function mate(id){
+  const p=await hacer('mate',{id});
+  hoja(`<h2>Resuelve las 5</h2>${p.map((x,i)=>`<label>${e(x)} =<input id="r${i}" type="number" inputmode="numeric"></label>`).join('')}<button class="verde" onclick="corregir(${id})">Comprobar</button><button class="link" onclick="cerrar()">Ahora no</button>`);
+}
+async function corregir(id){
+  const bien=await hacer('mateResponder',{id,respuestas:[0,1,2,3,4].map(i=>$('#r'+i).value)});
+  cerrar();if(!bien){suena('error');aviso('Hay una mala. Inténtalo de nuevo.')}refrescar(true);
 }
 /* Tocar una misión la lee en voz alta; mientras habla, la música baja. */
 let leyendo=0,lectura='';
@@ -348,9 +361,12 @@ function vistaTrofeos(){
 function vistaNuevo(){
   return `<header class="cielo">${paisaje(0)}<div class="col"><h1 style="margin-top:14px">Cazadores de Minutos</h1><p>Cada misión es una presa. Atrápala y guarda sus minutos en tu cofre.</p><div class="escena">${[0,1,2,3].map(i=>presa(['media','facil','dificil','media'][i]).replace('<span ',`<span style="left:${VUELO[i][0]}%;top:${VUELO[i][1]}px" `)).join('')}${cazador({},1,'feliz')}<div class="cofre">${cofre(0)}</div></div></div></header>
   <main class="col"><h2>¿De quién es este equipo?</h2>
-  <button onclick="nuevoPin(true)">Es la tablet de mi hijo</button>
+  <button onclick="nuevoPin(true)">${S.sinBloqueo?'Es el iPad o iPhone de mi hijo':'Es la tablet de mi hijo'}</button>
   <p class="nota">Vas a crear un PIN de adulto. No se lo muestres.</p>
-  <button class="blanco" onclick="irPadre()">Es mi teléfono (mamá o papá)</button></main>`;
+  <button class="blanco" onclick="irPadre()">Soy mamá o papá</button>
+  <p class="nota">Revisa misiones y da tiempo desde tu celular.</p>
+  <button class="oro" onclick="irPadre(true)">Soy el administrador</button>
+  <p class="nota">Manda sobre todo: las cuentas de los adultos y las tablets de los niños.</p>${S.sinBloqueo?'<p class="nota">En iPad y iPhone el niño hace misiones y gana minutos, pero la app no puede bloquear otras apps.</p>':''}${window.instalable?'<div class="caja"><h3>Primero, ponla en la pantalla de inicio</h3><p class="nota">En Safari toca Compartir, después <strong>Agregar a inicio</strong>, y ábrela desde el ícono nuevo.</p></div>':''}</main>`;
 }
 /* Teclado para el PIN: 4 a 8 números. Al fallar se borra y se puede intentar altiro. */
 let K=null;
@@ -376,17 +392,24 @@ function vistaJefe(){
   const P=panel,pend=S.misiones.filter(m=>m.estado==='pendiente');
   let c='';
   if(pest==='revisar'){
-    const pasos=[[P.vinculado,'Conecta tu celular','Para ver, aprobar y dar tiempo desde lejos.','conectar()','Escribir el código'],
+    const pasos=[[P.vinculado,'Conecta tu celular','Para ver, aprobar y dar tiempo desde lejos.','conectar()','Conectar'],
       [P.todas||P.apps.some(a=>a.tipo===0),'Pon el límite diario','Cuánto tiempo al día y entre qué horas.','editarLimite()','Poner el límite'],
-      [P.accesibilidad,'Activa el control',P.trabado?TRABADO:'Sin este permiso no se cierra ninguna app. Te llevo paso a paso.',"guiaControl()",'Activar paso a paso']],
+      [P.accesibilidad,'Activa el control',P.trabado?TRABADO:'Sin este permiso no se cierra ninguna app. Te llevo paso a paso.',"guiaControl()",P.trabado?'Arreglarlo':'Activar paso a paso'],
+      [respaldoListo(P),'Activa el respaldo','Si Android detiene el control, este sigue bloqueando.','guiaRespaldo()','Activar el respaldo']],
       van=pasos.filter(x=>x[0]).length;
-    c=(van<3?`<h2>Para empezar: ${van} de 3</h2><div class="caja">${pasos.map((x,i)=>`<div class="paso ${x[0]?'ok':''}"><b>${x[0]?ico('ok'):i+1}</b><div><h3 style="padding-top:8px">${x[1]}</h3>${x[0]?'':`<p class="nota">${x[2]}</p><button class="${pasos.findIndex(y=>!y[0])===i?'':'blanco'}" onclick="${x[3]}">${x[4]}</button>${x[5]||''}`}</div></div>`).join('')}</div>`:'')+
-    nuevasTablet(P)+tarjetaBloqueo(P)+tarjetaLimite(P)+
+    c=(S.sinBloqueo?(P.vinculado?'':'<div class="caja"><h3>Conecta tu celular</h3><p class="nota">Para aprobar y dar tiempo desde lejos.</p><button onclick="conectar()">Conectar</button></div>'):van<4?`<h2>Para empezar: ${van} de 4</h2><div class="caja">${pasos.map((x,i)=>`<div class="paso ${x[0]?'ok':''}"><b>${x[0]?ico('ok'):i+1}</b><div><h3 style="padding-top:8px">${x[1]}</h3>${x[0]?'':`<p class="nota">${x[2]}</p><button class="${pasos.findIndex(y=>!y[0])===i?'':'blanco'}" onclick="${x[3]}">${x[4]}</button>${x[5]||''}`}</div></div>`).join('')}</div>`:'')+
+    (S.sinBloqueo?'':nuevasTablet(P)+tarjetaBloqueo(P)+tarjetaLimite(P))+
     `<h2>Por revisar</h2>${pend.map(m=>`<div class="caja"><h3>${e(m.icono)} ${e(m.nombre)}</h3>${P.fotos[m.id]?`<img class="prueba" alt="Foto de la misión" src="data:image/jpeg;base64,${P.fotos[m.id]}">`:''}<div class="dos"><button class="verde" onclick="adulto('aprobar',{id:${m.id}})">Aprobar +${m.minutos}</button><button class="blanco" onclick="adulto('rechazar',{id:${m.id}})">Que la repita</button></div></div>`).join('')||'<p class="nota">No hay misiones esperando.</p>'}
     <h2>Premios que se guardan</h2><p class="nota">Van al cofre y sirven para otro día. Ahora tiene ${reloj(S.disponible)}.</p><div class="dos"><button class="verde" onclick="adulto('tiempo',{min:10})">Premio +10</button><button class="blanco" onclick="adulto('tiempo',{min:-10})">Quitar 10</button></div>
     <h2>Historial</h2><div class="caja nota">${e(P.historial||'Todavía no hay movimientos.').replace(/\n/g,'<br>')}</div>`;
   }else if(pest==='misiones'){
     c=`<button onclick="editar(0)">Crear misión</button>${S.misiones.map(m=>`<div class="caja"><h3>${e(m.icono)} ${e(m.nombre)}</h3><p class="nota">+${m.minutos} min. ${REPITE(m)}.</p><button class="blanco" onclick="editar(${m.id})">Editar</button></div>`).join('')}`;
+  }else if(S.sinBloqueo&&pest==='tablet'){
+    c=`<div class="caja escudo mal"><h3>Aquí no se bloquean apps</h3><p>Para poner límites usa Tiempo en pantalla, en los Ajustes de Apple.</p></div>
+    <h2>A distancia</h2>${P.vinculado?`<div class="caja"><h3>Vinculado a tu teléfono</h3><button class="blanco" onclick="adulto('desvincular')">Desvincular</button></div>`:`<div class="caja"><h3>Conecta tu celular</h3><p class="nota">Entra una vez con la cuenta del administrador.</p><button onclick="conectar()">Conectar</button></div>`}
+    <button class="blanco" onclick="nuevoPin()">Cambiar PIN</button>`;
+  }else if(S.sinBloqueo&&pest==='reglas'){
+    c=`<h2>El cazador</h2><div class="caja fila"><span class="avatar">${cara(S.cazador)}</span><div><h3>${e(S.nombre||'Sin nombre')}</h3></div><button class="blanco" style="width:auto;margin:0" onclick="personalizar()">Cambiar</button></div>${tarjetaJuego(P)}`;
   }else if(pest==='apps'){
     c=vistaApps(P);
   }else if(pest==='reglas'){
@@ -395,31 +418,45 @@ function vistaJefe(){
     const paso=(ok,t,d,b)=>`<div class="caja"><h3>${t}${ok?': listo':''}</h3><p class="nota">${d}</p>${ok?'':b}</div>`;
     c=`<div class="caja escudo ${P.dueno?'bien':'mal'}"><h3>${P.dueno?'No se puede borrar':P.administrador&&P.accesibilidad?'Cuesta borrarla, pero no es seguro':'Esta app se puede borrar'}</h3><p>${P.dueno?'La protección completa está activa.':'Para que quede imposible, ejecuta proteger-tablet desde el computador.'}</p></div><h2>Protección</h2>
     ${paso(P.accesibilidad,'Control de tiempo',P.trabado?TRABADO:'Sin este permiso no se bloquea nada.',`<button onclick="guiaControl()">Activar paso a paso</button>`)}
+    ${paso(respaldoListo(P),'Respaldo del control','Sigue bloqueando aunque Android detenga el control principal.','<button onclick="guiaRespaldo()">Activar el respaldo</button>')}
     ${paso(P.administrador,'Administrador del equipo','Dificulta borrar la app.',`<button onclick="hacer('administrador')">Activar</button>`)}
     ${paso(P.dueno,'Imposible de borrar','Se activa una sola vez desde un computador, con el archivo proteger-tablet que viene en la guía.','')}
     <button class="blanco" onclick="adulto('permitirAjustes').then(()=>aviso('Ajustes permitido por 5 minutos'))">Abrir Ajustes por 5 minutos</button>
-    <h2>A distancia</h2>${P.vinculado?`<div class="caja"><h3>Vinculada a tu teléfono</h3><button class="blanco" onclick="adulto('desvincular')">Desvincular</button></div>`:`<div class="caja"><h3>Conecta tu celular</h3><p class="nota">Aquí escribes el código de 8 números que te muestra tu celular.</p><button onclick="conectar()">Escribir el código</button></div>`}
+    <h2>A distancia</h2>${P.vinculado?`<div class="caja"><h3>Vinculada a tu teléfono</h3><button class="blanco" onclick="adulto('desvincular')">Desvincular</button></div>`:`<div class="caja"><h3>Conecta tu celular</h3><p class="nota">Entra una vez con la cuenta del administrador.</p><button onclick="conectar()">Conectar</button></div>`}
     <h2>La app</h2><p class="nota">Versión instalada ${S.codigoApp}.</p>${S.version?`<button class="verde" onclick="actualizar()">Actualizar a ${e(S.version.nombre)}</button><p class="nota">${e(S.version.notas)}</p>`:'<p class="nota">No hay actualizaciones.</p>'}
     <button class="blanco" onclick="nuevoPin()">Cambiar PIN</button><button class="link" onclick="confirmar('Después se podrá borrar la app.','Quitar protección',()=>adulto('quitarProteccion'))">Quitar la protección</button>`;
   }
   return `<header class="cab"><div class="col"><span class="avatar">${cara(JEFE)}</span><h1>Jefe de Cacería</h1><button class="blanco" onclick="salirJefe()">Salir</button></div></header><main class="col">${c}</main>
-  ${barra([['revisar','bandeja','Revisar'],['misiones','mapa','Misiones'],['apps','apps','Apps'],['reglas','reglas','Reglas'],['tablet','tablet','Tablet']],pest,'irPest')}`;
+  ${barra([['revisar','bandeja','Revisar'],['misiones','mapa','Misiones'],['apps','apps','Apps'],['reglas','reglas','Reglas'],['tablet','tablet','Tablet']].filter(x=>!(S.sinBloqueo&&x[0]==='apps')).map(x=>S.sinBloqueo&&x[0]==='tablet'?['tablet','enlace','Conexión']:x),pest,'irPest')}`;
 }
 function elegir(id,lista,sel){return `<div class="iconos" id="${id}" data-v="${e(sel)}">${lista.map(x=>`<button type="button" class="${x===sel?'si':''}" onclick="marcar(this)">${x}</button>`).join('')}</div>`}
 function marcar(b){const p=b.parentNode;p.dataset.v=b.textContent;[...p.children].forEach(x=>x.classList.toggle('si',x===b))}
 /* Reglas: la misma pantalla en la tablet (directo) y en el teléfono (a distancia). */
 const lejos=()=>vista==='padre';
 const reglas=()=>lejos()?hijos[hijo].detalle:null;
-const CLAVES=['todas','finde','fGratis','fDesde','fHasta','gratis','max','noche','desde','hasta','ruleta','ahorro','sorpresas','horarios','porDia','semana','aprobarNuevas'];
+const CLAVES=['todas','finde','fGratis','fDesde','fHasta','gratis','max','noche','desde','hasta','ruleta','ahorro','sorpresas','horarios','porDia','semana','aprobarNuevas','encierro'];
 const DIAS='LMXJVSD';
 /* Android esconde este permiso a las apps que no vienen de Play Store. */
-const TRABADO='Aparece activado, pero Android lo detuvo. En Ajustes apágalo y vuelve a encenderlo.',
+const TRABADO='Ya lo activaste, pero Android lo detuvo. La app puede encenderlo de nuevo.',
   RESTRINGIDO=`<details><summary>Android no me deja activarlo</summary><p class="nota">Si sale <strong>Configuración restringida</strong>: abre la información de la app, toca los tres puntos de arriba, elige <strong>Permitir configuración restringida</strong> y vuelve a activar el control.</p><button class="blanco" onclick="hacer('infoApp')">Abrir información de la app</button></details>`;
 /* Guía para el permiso. Android no deja que una app se lo dé sola, pero al encenderlo se vuelve aquí sin tocar nada más. */
+const respaldoListo=P=>P.uso===undefined||(P.uso&&P.encima&&P.despierta);
+function guiaRespaldo(){
+  const P=panel,f=(ok,n,t,d,a)=>`<div class="paso ${ok?'ok':''}"><b>${ok?ico('ok'):n}</b><div><h3 style="padding-top:8px">${t}</h3>${ok?'':`<p class="nota">${d}</p><button class="blanco" onclick="hacer('${a}')">Abrir</button>`}</div></div>`;
+  hoja(`<h2 id="resp">Activa el respaldo</h2><p>Son tres permisos. Enciende cada uno y vuelve aquí.</p><div class="caja">${f(P.uso,1,'Acceso a datos de uso','Busca Cazadores de Minutos y enciéndelo.','permisoUso')}${f(P.encima,2,'Aparecer encima','Enciende Permitir para Cazadores de Minutos.','permisoEncima')}${f(P.despierta,3,'Que no se duerma','Toca Permitir cuando pregunte.','permisoBateria')}</div>${respaldoListo(P)?'<button class="verde" onclick="cerrar()">Listo</button>':RESTRINGIDO+'<button class="link" onclick="cerrar()">Ahora no</button>'}`);
+}
+/* Android lo muestra encendido pero lo detuvo. Primero se intenta arreglar solo. */
+async function reparar(){
+  const b=$('#bRep');b.disabled=true;b.textContent='Arreglando…';await hacer('reparar');
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,1000));if(!$('#bRep'))return;panel=await pedir('panel');if(panel.principal){ultimo='';return controlListo()}}
+  if(!panel.trabado)return guiaControl();
+  hoja(`<h2>Falta un paso</h2><p>Android no quiso encenderlo solo. Prueba esto, en orden:</p><div class="caja">${PASO(1,'En Accesibilidad, <strong>apaga</strong> Cazadores de Minutos y vuelve a <strong>encenderlo</strong>.')}${PASO(2,'Si sigue igual, reinicia la tablet.')}${PASO(3,'Activa el respaldo: bloquea sin depender de ese permiso.')}</div><button class="verde" onclick="guiaRespaldo()">Activar el respaldo</button><button class="blanco" onclick="hacer('accesibilidad')">Abrir Accesibilidad</button><button class="link" onclick="cerrar()">Ahora no</button>`);
+}
 function guiaControl(){
   const P=panel,m=P.marca||'',lugar=/samsung/.test(m)?'Aplicaciones instaladas':/xiaomi|redmi|poco/.test(m)?'Aplicaciones descargadas':'Aplicaciones descargadas (a veces se llama Servicios instalados)';
   if(P.solo){suena('red');aviso('Encendiendo el control…');return hacer('accesibilidad')}
-  hoja(`<h2>Activa el control</h2>${P.trabado?`<div class="falla">${TRABADO}</div>`:''}<div class="caja">${PASO(1,'Toca el botón de abajo. Se abre <strong>Accesibilidad</strong>.')}${PASO(2,`Busca <strong>${lugar}</strong> y entra.`)}${PASO(3,'Toca <strong>Cazadores de Minutos: control de tiempo</strong>.')}${PASO(4,'Enciende el interruptor y toca <strong>Permitir</strong>.<div class="mues"><span>Usar el control de tiempo</span><i></i></div>')}</div><p class="nota" style="margin-top:12px">Apenas lo enciendas, vuelves solo a esta pantalla.</p>
+  if(P.trabado)return hoja(`<h2>Arreglar el control</h2><p>Tú ya lo activaste, pero Android lo detuvo. Por eso no bloqueaba. Tócalo y la app lo enciende de nuevo.</p><button class="verde" id="bRep" onclick="reparar()">Arreglarlo ahora</button><button class="link" onclick="cerrar()">Ahora no</button>`);
+  hoja(`<h2>Activa el control</h2><div class="caja">${PASO(1,'Toca el botón de abajo. Se abre <strong>Accesibilidad</strong>.')}${PASO(2,`Busca <strong>${lugar}</strong> y entra.`)}${PASO(3,'Toca <strong>Cazadores de Minutos: control de tiempo</strong>.')}${PASO(4,'Enciende el interruptor y toca <strong>Permitir</strong>.<div class="mues"><span>Usar el control de tiempo</span><i></i></div>')}</div><p class="nota" style="margin-top:12px">Apenas lo enciendas, vuelves solo a esta pantalla.</p>
   <button class="verde" onclick="hacer('accesibilidad')">Abrir Accesibilidad</button>${RESTRINGIDO}<details><summary>Tengo un Mac y prefiero hacerlo con cable</summary><p class="nota">Conecta la tablet y abre el archivo <strong>activar-control</strong>. Lo enciende por ti y después la app lo mantiene encendido sola.</p></details><button class="link" onclick="cerrar()">Ahora no</button>`);
 }
 function controlListo(){suena('conecta');lluvia(20);hoja(`<div style="text-align:center"><h1 style="margin-top:22px">¡Control activado!</h1><div class="tarima">${miCazador('feliz')}</div><p>Desde ahora se cierran las apps bloqueadas y las que se queden sin tiempo.</p></div>${panel.todas?'<button onclick="cerrar()">Listo</button>':'<button onclick="editarLimite()">Poner el límite diario</button><button class="link" onclick="cerrar()">Más tarde</button>'}`)}
@@ -465,13 +502,15 @@ async function bloquearApp(app,si){
   if(!si&&siempre)return regla(app,vuelve,null);
   if(lejos())recordar();
 }
+const tarjetaJuego=P=>`<h2>Sorpresas del juego</h2><div class="caja">${[['ruleta','Trampa de la suerte: de 1 a 5 minutos al día'],['ahorro','Premio por ahorrar: +10 % el domingo'],['sorpresas','Misión sorpresa cada tarde']].map(x=>`<label class="marca"><input type="checkbox" ${P[x[0]]?'checked':''} onchange="enviarAjustes({${x[0]}:this.checked})">${x[1]}</label>`).join('')}</div>`;
 function vistaReglas(P){
   const hs=P.horarios||[];
   return tarjetaLimite(P)+`<details ${masOp?'open':''} ontoggle="masOp=this.open"><summary>Más opciones</summary>
   <h2>Horarios bloqueados</h2>${hs.map((h,i)=>`<div class="caja fila"><div><h3>${e(h.nombre)}</h3><p class="nota">${e(h.desde)} a ${e(h.hasta)}, ${h.dias==='1111111'?'todos los días':h.dias==='1111100'?'lunes a viernes':[...DIAS].filter((d,k)=>h.dias[k]==='1').join(' ')}</p></div><button class="blanco" style="width:auto;margin:0" onclick="quitarHorario(${i})">Quitar</button></div>`).join('')}
   <button class="blanco" onclick="nuevoHorario()">Agregar comida, colegio u otro</button>
+  ${P.encierro===undefined?'':`<h2>Cuando está bloqueada</h2><div class="caja"><label class="marca"><input type="checkbox" ${P.encierro?'checked':''} onchange="enviarAjustes({encierro:this.checked})">No puede salir de Cazadores</label><p class="nota">Vale en pausa, bloqueada por hoy, fuera de hora o sin tiempo. El teléfono, los mensajes y las apps libres siguen disponibles.</p></div>`}
   ${P.aprobarNuevas===undefined?'':`<h2>Apps nuevas</h2><div class="caja"><label class="marca"><input type="checkbox" ${P.aprobarNuevas?'checked':''} onchange="enviarAjustes({aprobarNuevas:this.checked})">Esperan mi permiso antes de poder abrirse</label></div>`}
-  <h2>Sorpresas del juego</h2><div class="caja">${[['ruleta','Trampa de la suerte: de 1 a 5 minutos al día'],['ahorro','Premio por ahorrar: +10 % el domingo'],['sorpresas','Misión sorpresa cada tarde']].map(x=>`<label class="marca"><input type="checkbox" ${P[x[0]]?'checked':''} onchange="enviarAjustes({${x[0]}:this.checked})">${x[1]}</label>`).join('')}</div>
+  ${tarjetaJuego(P)}
   <h2>Tope de pantalla</h2><div class="caja"><label style="margin-top:0">Máximo al día contando lo ganado, en minutos (0 = sin tope)<input id="aM" type="number" value="${+P.max||0}"></label><button class="verde" onclick="guardarTope()">Guardar</button></div></details>`;
 }
 /** En el teléfono el cambio se ve al tiro y se mantiene mientras la tablet lo aplica. */
@@ -578,7 +617,13 @@ async function regla(app,tipo,tope){
 }
 /* ---- Conectar: en la tablet se escribe el código que muestra el celular del adulto. ---- */
 const PASO=(n,t)=>`<div class="paso"><b>${n}</b><div style="padding-top:6px">${t}</div></div>`;
-function conectar(){hoja(`<h2>Conecta tu celular</h2><div class="caja">${PASO(1,'En <strong>tu celular</strong> abre Cazadores de Minutos, toca <strong>Es mi teléfono</strong> y entra a tu cuenta.')}${PASO(2,'Ahí toca <strong>Agregar una tablet</strong>. Verás un código de 8 números.')}${PASO(3,'Escríbelo <strong>aquí</strong>:')}
+/* Lo normal: el administrador entra una vez con su cuenta y este equipo queda en su familia. La sesión no se guarda aquí. */
+function conectar(){formulario('Conectar con mi cuenta',`<p>Escribe la cuenta del <strong>administrador</strong>. Este equipo queda en su familia y la contraseña no se guarda aquí.</p><label>Nombre del niño<input id="qN" maxlength="20" value="${e(S.nombre)}"></label><label>Correo<input id="qC" type="email" autocomplete="off" autocapitalize="none" spellcheck="false"></label>`+campoClave('qK','Contraseña'),'Conectar',async v=>{
+  const nombre=v('qN').trim();if(!nombre)throw 'Falta el nombre del niño';
+  try{await pedir('p.entrar',{correo:v('qC'),clave:v('qK')});const codigo=await pedir('p.codigo').catch(m=>{throw /administrador/.test(m)?'Esa cuenta es de otro adulto. Usa la del administrador.':m});await pedir('vincular',{nombre,codigo})}
+  finally{await pedir('p.salir').catch(()=>{})}
+  await conectado(nombre)});$('#hoja form').insertAdjacentHTML('afterend','<button class="link" onclick="conectarCodigo()">Prefiero usar un código</button>')}
+function conectarCodigo(){hoja(`<h2>Conecta tu celular</h2><div class="caja">${PASO(1,'En <strong>tu celular</strong> abre Cazadores de Minutos, toca <strong>Soy el administrador</strong> y entra a tu cuenta.')}${PASO(2,'Ahí toca <strong>Agregar una tablet</strong>. Verás un código de 8 números.')}${PASO(3,'Escríbelo <strong>aquí</strong>:')}
   <label>Código<input id="vC" type="tel" inputmode="numeric" maxlength="9" placeholder="1234 5678" autocomplete="off" style="font:32px T;text-align:center;letter-spacing:3px" oninput="const v=this.value.replace(/\\D/g,'').slice(0,8);this.value=v.length>4?v.slice(0,4)+' '+v.slice(4):v;$('#vF').hidden=true"></label><label>Nombre del niño<input id="vN" maxlength="20" value="${e(S.nombre)}"></label></div>
   <div class="falla" id="vF" role="alert" hidden></div><button class="verde" id="vB" onclick="vincular()">Conectar</button><button class="link" onclick="cerrar()">Ahora no</button>`)}
 async function vincular(){
@@ -586,7 +631,11 @@ async function vincular(){
   if(c.length!==8)return mal('El código tiene 8 números');if(!n)return mal('Falta el nombre del niño');
   $('#vB').disabled=true;$('#vB').textContent='Conectando…';
   try{await pedir('vincular',{nombre:n,codigo:c})}catch(m){return mal(m)}
+  await conectado(n);
+}
+async function conectado(n){
   panel=await pedir('panel');S=await pedir('estado');ultimo='';pintar(true);suena('conecta');lluvia(10);
+  if(S.sinBloqueo)panel.todas=true; // no hay límite que poner
   hoja(`<div style="text-align:center"><h1 style="margin-top:22px">¡Conectados!</h1><div class="tarima">${miCazador('feliz')}</div><p>Desde tu celular ya puedes ver, aprobar y dar tiempo a ${e(n)}.</p></div>${panel.todas?'<button onclick="cerrar()">Listo</button>':'<button onclick="editarLimite()">Poner el límite diario</button><button class="link" onclick="cerrar()">Más tarde</button>'}`);
 }
 function actualizar(){aviso('Descargando…');hacer('actualizar')}
@@ -613,8 +662,8 @@ async function guardarMision(id){
 }
 
 /* ---------- teléfono de mamá o papá ---------- */
-async function irPadre(){vista='padre';hijo=null;hijos=null;ultimo='';try{await cargarHijos()}catch(x){}pintar(true)}
-let sesion=false,pestH='hoy';
+async function irPadre(jefe){comoAdmin=!!jefe;vista='padre';hijo=null;hijos=null;ultimo='';try{await cargarHijos()}catch(x){}pintar(true)}
+let sesion=false,pestH='hoy',comoAdmin=false;
 function irH(p){suena('pagina');pestH=p;ultimo='';scrollTo(0,0);pintar(true)}
 let motivo='',yo={},L={nueva:false,nombre:'',correo:'',clave:'',error:'',cargando:false,ver:false};
 /** Tener la sesión abierta y poder leer los datos son cosas distintas: sin internet se sigue adentro. */
@@ -628,21 +677,23 @@ async function cargarHijos(){
 }
 function vistaEntrar(){
   return `<header class="cielo">${paisaje(0)}<div class="col">${S.modo==='padre'?'':`<button class="blanco" style="width:auto;margin:0;min-height:44px;padding:6px 14px;font-size:16px" onclick="volverInicio()">Volver</button>`}<div class="tarima" style="width:150px;margin-top:0">${cazador(JEFE,2,'feliz')}</div></div></header>
-  <main class="col" style="padding-bottom:40px"><h1 style="font-size:30px;margin-top:14px">${L.nueva?'Crea tu cuenta de Jefe':'Entra a tu cuenta de Jefe'}</h1>
+  <main class="col" style="padding-bottom:40px"><h1 style="font-size:30px;margin-top:14px">${comoAdmin?(L.nueva?'Crea la cuenta de administrador':'Entra como administrador'):L.nueva?'Crea tu cuenta de Jefe':'Entra a tu cuenta de Jefe'}</h1>
   <div class="dosmodos"><button type="button" class="${L.nueva?'':'si'}" onclick="modoCuenta(false)">Ya tengo cuenta</button><button type="button" class="${L.nueva?'si':''}" onclick="modoCuenta(true)">Soy nuevo</button></div>
   <form class="caja" onsubmit="cuenta(event)" novalidate>${L.nueva?`<label style="margin-top:0">¿Cómo te dicen tus hijos?<input id="cN" maxlength="20" placeholder="Mamá" value="${e(L.nombre)}" oninput="L.nombre=this.value"></label>`:''}
   <label ${L.nueva?'':'style="margin-top:0"'}>Correo<input id="cC" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="${e(L.correo)}" oninput="L.correo=this.value"></label>
   <label class="clave">Contraseña${L.nueva?' (6 caracteres o más)':''}<input id="cK" type="${L.ver?'text':'password'}" autocomplete="${L.nueva?'new-password':'current-password'}" autocapitalize="none" value="${e(L.clave)}" oninput="L.clave=this.value"><button type="button" aria-label="Mostrar la contraseña" onclick="event.preventDefault();L.ver=!L.ver;$('#cK').type=L.ver?'text':'password'">${ico('ojo')}</button></label>
   ${L.error?`<div class="falla" role="alert">${e(L.error)}</div>`:''}
   <button ${L.cargando?'disabled':''}>${L.cargando?'Un momento…':L.nueva?'Crear mi cuenta':'Entrar'}</button></form>
-  ${L.nueva?'':'<button class="link" onclick="recuperar()">Olvidé mi contraseña</button>'}<p class="nota" style="margin-top:14px;text-align:center">Solo entras una vez. Este teléfono te recuerda.</p>${window.instalable?`<div class="caja"><h3>Primero, ponla en tu iPhone</h3><p class="nota">En Safari toca Compartir, después <strong>Agregar a inicio</strong>, y ábrela desde el ícono nuevo. Entra a tu cuenta ahí, para que te recuerde.</p></div>`:''}</main>`;
+  ${L.nueva?'':'<button class="link" onclick="recuperar()">Olvidé mi contraseña</button>'}<button class="link" onclick="comoAdmin=!comoAdmin;pintar(true)">${comoAdmin?'Entrar como mamá o papá':'Entrar como administrador'}</button><p class="nota" style="margin-top:14px;text-align:center">Solo entras una vez. Este teléfono te recuerda.</p>${window.instalable?`<div class="caja"><h3>Primero, ponla en tu iPhone</h3><p class="nota">En Safari toca Compartir, después <strong>Agregar a inicio</strong>, y ábrela desde el ícono nuevo. Entra a tu cuenta ahí, para que te recuerde.</p></div>`:''}</main>`;
 }
 function modoCuenta(n){L.nueva=n;L.error='';pintar(true)}
 async function cuenta(ev){
   ev.preventDefault();if(L.cargando)return;
   if(!L.correo.trim()||!L.clave){L.error='Escribe tu correo y tu contraseña';return pintar(true)}
   L.error='';L.cargando=true;if(document.activeElement)document.activeElement.blur();pintar(true);
-  try{await pedir('p.entrar',{correo:L.correo,clave:L.clave,nueva:L.nueva,nombre:L.nombre});L.clave='';L.ver=false;sesion=true;hijos=null;S=await pedir('estado');pintar(true);await cargarHijos()}
+  try{await pedir('p.entrar',{correo:L.correo,clave:L.clave,nueva:L.nueva,nombre:L.nombre});L.clave='';L.ver=false;sesion=true;hijos=null;S=await pedir('estado');pintar(true);await cargarHijos();
+    // El administrador ya escribió su contraseña: entra directo a su modo.
+    if(comoAdmin&&sesion){if(admin()){adentro=true;pestF='admin';verAdultos()}else aviso('Esta cuenta es de '+(ROLES[yo.rol]||ROLES.adulto)[0].toLowerCase()+', no de administrador')}}
   catch(m){L.error=String(m);if(L.nueva&&/ya tiene cuenta/.test(L.error)){L.nueva=false;L.error='Ese correo ya tiene cuenta. Escribe tu contraseña y toca Entrar.'}}
   L.cargando=false;pintar(true);
 }
@@ -658,6 +709,7 @@ function pinLejos(ids){const l=ids||Object.keys(hijos).filter(h=>hijos[h].estado
 function avisoLlegada(x,hace){
   const n=Object.keys(x.ordenes||{}).length;
   if(n)return `<div class="falla" role="status"><strong>${n===1?'Un cambio todavía no llega':n+' cambios todavía no llegan'} a la tablet.</strong> Se aplica cuando esté encendida y con internet.</div>`;
+  if(x.estado.sinBloqueo)return x.estado.actualizado&&hace>5?`<p class="nota">No abre la app hace ${hace<120?hace+' min':(hace/60|0)+' horas'}. Lo que mandes llega cuando la abra.</p>`:'';
   return x.estado.actualizado&&hace>5?`<div class="falla">La tablet no responde hace ${hace<120?hace+' min':(hace/60|0)+' horas'}. Puede estar apagada, dormida o sin internet.</div>`:'';
 }
 function vistaPadre(){
@@ -679,13 +731,14 @@ function vistaPadre(){
   else c=`<div class="caja fila"><div style="flex:none;width:96px">${cazador(s.cazador,n,'feliz')}</div><div><div class="t" style="font-size:46px">${reloj(s.disponible||0)}</div><p class="nota">${s.actualizado?(hace?'Actualizado hace '+hace+' min':'Actualizado recién'):'Esperando a la tablet'}${s.bateria>=0?', batería '+(+s.bateria)+' %':''}<br>${s.racha||0} días seguidos, ${s.cazados||0} min cazados</p></div></div>
   ${avisoLlegada(x,hace)}${(s.nuevas||[]).length&&!ayuda()?`<div class="caja"><h3>${s.nuevas.length===1?'Una app nueva espera':s.nuevas.length+' apps nuevas esperan'} tu permiso</h3><p class="nota">${e(s.nuevas.join(', '))}</p><button class="verde" onclick="irH('apps')">Revisar</button></div>`:''}
   ${s.control===false?'<div class="falla"><strong>La tablet no está controlando el tiempo.</strong> En ella entra a Jefe y toca Activa el control.</div>':s.control?`<div class="caja escudo bien">El control está activo. Hoy lleva ${rato(+s.usado||0)} de pantalla.</div>`:''}
-  ${ayuda()?'':s.hoyTodo===undefined?`<button class="${s.pausa?'verde':''}" onclick="orden({tipo:'pausa',activa:${!s.pausa}})">${s.pausa?'Reanudar las apps':'Pausar las apps ahora'}</button>`:tarjetaBloqueo(s)}
-  ${D&&D.ajustes&&!ayuda()?tarjetaLimite({...D.ajustes}):ayuda()?`<h2>Dar más tiempo hoy</h2><div class="tres">${[15,30,60].map(k=>`<button class="verde" onclick="darTiempo(${k})">+${k===60?'1 h':k+' min'}</button>`).join('')}</div>`:''}
+  ${s.sinBloqueo?'<p class="nota">En su iPad o iPhone no se pueden bloquear apps desde aquí.</p>':''}
+  ${ayuda()||s.sinBloqueo?'':s.hoyTodo===undefined?`<button class="${s.pausa?'verde':''}" onclick="orden({tipo:'pausa',activa:${!s.pausa}})">${s.pausa?'Reanudar las apps':'Pausar las apps ahora'}</button>`:tarjetaBloqueo(s)}
+  ${s.sinBloqueo?'':D&&D.ajustes&&!ayuda()?tarjetaLimite({...D.ajustes}):ayuda()?`<h2>Dar más tiempo hoy</h2><div class="tres">${[15,30,60].map(k=>`<button class="verde" onclick="darTiempo(${k})">+${k===60?'1 h':k+' min'}</button>`).join('')}</div>`:''}
   <h2>Por revisar</h2>${m.filter(q=>q.estado==='pendiente').map(q=>`<div class="caja"><h3>${e(q.icono)} ${e(q.nombre)}</h3>${fotos[q.id]?`<img class="prueba" alt="Foto de la misión" src="data:image/jpeg;base64,${e(fotos[q.id])}">`:''}<div class="dos"><button class="verde" onclick="orden({tipo:'aprobar',mision:${+q.id}})">Aprobar +${+q.min}</button><button class="blanco" onclick="orden({tipo:'rechazar',mision:${+q.id}})">Que la repita</button></div></div>`).join('')||'<p class="nota">Nada esperando.</p>'}
   <h2>Premios y multas</h2><p class="nota">Los premios se guardan en el cofre y sirven para otro día.</p><div class="dos"><button class="verde" onclick="premio(10,'Buena actitud')">+10 Buena actitud</button><button class="verde" onclick="premio(15,'Premio')">+15 Premio</button></div>${ayuda()?'':`<div class="dos"><button class="blanco" onclick="premio(-10,'Regla rota')">−10 Regla rota</button><button class="blanco" onclick="premio(-15,'Castigo')">−15 Castigo</button></div>`}
   ${D&&D.historial?`<h2>Historial</h2><div class="caja nota">${e(D.historial).replace(/\n/g,'<br>')}</div>`:''}
   ${ayuda()?'':`<button class="blanco" onclick="perfilLejos()">${ico('lapiz')}Cambiar su cazador</button>`}`;
-  return cab(e(s.nombre),`<button class="blanco" onclick="verHijo(null)">Volver</button>`,s.cazador||{})+`<main class="col">${sinRed}${c}</main>`+(ayuda()?'':barra([['hoy','casa','Hoy'],['misiones','mapa','Misiones'],['apps','apps','Apps'],['reglas','reglas','Reglas']],pestH,'irH'));
+  return cab(e(s.nombre),`<button class="blanco" onclick="verHijo(null)">Volver</button>`,s.cazador||{})+`<main class="col">${sinRed}${c}</main>`+(ayuda()?'':barra([['hoy','casa','Hoy'],['misiones','mapa','Misiones'],...(s.sinBloqueo?[]:[['apps','apps','Apps'],['reglas','reglas','Reglas']])],pestH,'irH'));
 }
 /* ---------- administrador: cuentas de adultos y niños ---------- */
 const admin=()=>yo.rol==='admin',ayuda=()=>yo.rol==='ayudante';
@@ -708,12 +761,13 @@ function vistaAdmin(){
   c+=`<h2>Otros adultos</h2>${!adultos?'<p class="nota">Buscando…</p>':adultos.falla?`<div class="falla">${e(adultos.falla)}</div>`:otros.map(([id,a])=>`<div class="caja"><div class="quien"><span class="avatar">${cara({animal:'oso',...(a.cazador||{})})}</span><div><h3>${e(a.nombre||'Sin nombre')}</h3><p class="nota" style="overflow-wrap:anywhere">${e(a.correo)}</p></div></div>
     <label>Permisos<select data-id="${e(id)}" onchange="cambiarRol(this.dataset.id,this.value)">${['adulto','ayudante'].map(r=>`<option value="${r}" ${a.rol===r?'selected':''}>${ROLES[r][0]}</option>`).join('')}</select></label><p class="nota" style="margin-top:6px">${(ROLES[a.rol]||ROLES.adulto)[1]}</p>
     <button class="blanco" data-id="${e(id)}" onclick="claveDe(this.dataset.id)">${ico('jefe')}Cambiar su contraseña</button><button class="link" data-id="${e(id)}" onclick="expulsar(this.dataset.id)">Quitar de la familia</button></div>`).join('')||'<p class="nota">Todavía estás solo. Invita a otro papá, mamá o a quien los cuida.</p>'}
-  <button class="oro" onclick="invitar()">Invitar a un adulto</button>
+  <button class="oro" onclick="nuevoAdulto()">Crear cuenta para mamá o papá</button><button class="blanco" onclick="invitar()">Ya tiene cuenta: invitar con código</button>
   <h2>Niños</h2>${l.map(([id,v])=>{const s=v.estado,i=`data-id="${e(id)}"`;return `<div class="caja"><div class="quien"><span class="avatar">${cara(s.cazador)}</span><div><h3>${e(s.nombre)}</h3><p class="nota">${s.app?'Versión '+e(s.app):'Versión anterior a la 6.0'}${s.control===false?', control apagado':''}</p></div></div>
+    <button ${i} onclick="verHijo(this.dataset.id)">Ver y controlar</button>
     <div class="dos"><button class="blanco" ${i} onclick="hijo=this.dataset.id;perfilLejos();hijo=null">Nombre y cazador</button><button class="blanco" ${i} onclick="pinLejos([this.dataset.id])">Cambiar PIN</button></div>
     <details><summary>Reiniciar o quitar</summary>${nuevaApp(s)?`<button class="blanco" ${i} onclick="reiniciar(this.dataset.id,false)">Dejar el cofre en cero</button><button class="blanco" ${i} onclick="reiniciar(this.dataset.id,true)">Empezar de nuevo todo su progreso</button>`:'<p class="nota">Para reiniciar, actualiza la tablet a la 6.0.</p>'}<button class="link" ${i} onclick="quitarDe(this.dataset.id)">Quitar esta tablet de la cuenta</button></details></div>`}).join('')||'<p class="nota">Todavía no hay tablets.</p>'}
   <button class="oro" onclick="codigo()">Agregar una tablet</button>`;
-  if(l.length)c+=`<h2>Todas las tablets a la vez</h2><div class="caja"><div class="dos"><button onclick="aTodas({tipo:'hoy',app:'*',bloquea:true})">Bloquear por hoy</button><button class="verde" onclick="aTodas({tipo:'hoy',app:'*',bloquea:false})">Desbloquear</button></div><button class="blanco" onclick="pinLejos(null)">${ico('jefe')}Poner el mismo PIN en todas</button></div>`;
+  if(l.some(v=>!v[1].estado.sinBloqueo))c+=`<h2>Todas las tablets a la vez</h2><div class="caja"><div class="dos"><button onclick="aTodas({tipo:'hoy',app:'*',bloquea:true})">Bloquear por hoy</button><button class="verde" onclick="aTodas({tipo:'hoy',app:'*',bloquea:false})">Desbloquear</button></div><button class="blanco" onclick="pinLejos(null)">${ico('jefe')}Poner el mismo PIN en todas</button></div>`;
   return c+borrarBoton();
 }
 const borrarBoton=()=>`<h2>Zona delicada</h2><button class="link peligro" onclick="borrarCuenta()">Borrar mi cuenta</button>`;
@@ -728,6 +782,9 @@ function cambiarClave(){formulario('Cambiar mi contraseña',campoClave('k1','Con
   if(v('k2')!==v('k3'))throw 'Las dos contraseñas nuevas no son iguales';await pedir('p.clave',{actual:v('k1'),nueva:v('k2')});cerrar();suena('conecta');aviso('Contraseña cambiada')})}
 function claveOlvidada(){confirmar(`Te llegará un correo a ${L.correo} con un enlace para crear otra.`,'Enviar el correo',async()=>{await hacer('p.recuperar',{correo:L.correo});aviso('Correo enviado')})}
 function claveDe(id){const a=adultos[id];confirmar(`Le llegará un correo a ${a.correo} con un enlace para crear una contraseña nueva. Por seguridad, nadie más puede verla ni elegirla.`,'Enviar el correo',async()=>{await hacer('p.recuperar',{correo:a.correo});aviso('Correo enviado')})}
+function nuevoAdulto(){formulario('Cuenta para mamá o papá','<p>Tú la creas y queda unida a la familia. Esa persona solo entra.</p><label>Nombre<input id="nN" maxlength="20" placeholder="Papá"></label><label>Su correo<input id="nC" type="email" autocapitalize="none" autocomplete="off" spellcheck="false"></label>'+campoClave('nK','Contraseña para esa persona (6 o más)',1)+`<label>Qué puede hacer<select id="nR">${['adulto','ayudante'].map(r=>`<option value="${r}">${ROLES[r][0]}: ${ROLES[r][1]}</option>`).join('')}</select></label>`,'Crear la cuenta',async v=>{
+  const correo=v('nC').trim();await pedir('p.crearAdulto',{nombre:v('nN'),correo,clave:v('nK'),rol:v('nR')});suena('conecta');lluvia(20);verAdultos();
+  hoja(`<h2>Cuenta lista</h2><div class="caja">${PASO(1,'En <strong>su celular</strong> abre Cazadores de Minutos.')}${PASO(2,'Toca <strong>Soy mamá o papá</strong>, y después <strong>Ya tengo cuenta</strong>.')}${PASO(3,'Entra con <strong>'+e(correo)+'</strong> y la contraseña que escribiste.')}</div><button onclick="cerrar()">Listo</button>`)})}
 function invitar(){hoja(`<h2>Invitar a un adulto</h2><p>¿Qué podrá hacer?</p>${['adulto','ayudante'].map(r=>`<div class="caja"><h3>${ROLES[r][0]}</h3><p class="nota">${ROLES[r][1]}</p><button class="${r==='adulto'?'':'blanco'}" onclick="codigoAdulto('${r}')">Invitar como ${ROLES[r][0].toLowerCase()}</button></div>`).join('')}<button class="link" onclick="cerrar()">Cancelar</button>`)}
 async function codigoAdulto(rol){
   const c=await hacer('p.invitar',{rol}),ya=Object.keys(adultos&&!adultos.falla?adultos:{}),turno=++esperando,fin=Date.now()+15*60000;
@@ -739,7 +796,7 @@ async function codigoAdulto(rol){
     suena('conecta');lluvia(20);cerrar();aviso((adultos[n].nombre||'El otro adulto')+' ya es parte de la familia');
   };setTimeout(mirar,3000);
 }
-function unirse(){formulario('Unirme a una familia','<p>Escribe el código que muestra el celular del administrador, en Administrador, Invitar a un adulto.</p><label>Código<input id="uC" type="tel" inputmode="numeric" maxlength="9" placeholder="1234 5678" autocomplete="off" style="font:32px T;text-align:center;letter-spacing:3px"></label>','Unirme',async v=>{
+function unirse(){formulario('Unirme a una familia','<p>Escribe el código que muestra el celular del administrador, en Administrador, Invitar con código.</p><label>Código<input id="uC" type="tel" inputmode="numeric" maxlength="9" placeholder="1234 5678" autocomplete="off" style="font:32px T;text-align:center;letter-spacing:3px"></label>','Unirme',async v=>{
   await pedir('p.unirse',{codigo:v('uC')});cerrar();await cargarHijos();ultimo='';pintar(true);suena('conecta');lluvia(20);aviso('Ya eres parte de la familia')})}
 async function cambiarRol(id,rol){if(document.activeElement)document.activeElement.blur();await hacer('p.rol',{uid:id,rol}).catch(()=>{});await verAdultos();aviso('Permisos cambiados')}
 function expulsar(id){confirmar(`${adultos[id].nombre||adultos[id].correo} dejará de ver y controlar las tablets. Su cuenta no se borra.`,'Quitar de la familia',async()=>{await hacer('p.expulsar',{uid:id});await verAdultos();aviso('Ya no es parte de la familia')})}
@@ -755,7 +812,7 @@ function verHijo(id){hijo=id;pestH='hoy';ultimo='';scrollTo(0,0);pintar(true)}
 let esperando=0;
 async function codigo(){
   const c=await hacer('p.codigo'),yaEstaban=Object.keys(hijos||{}),turno=++esperando,fin=Date.now()+15*60000;
-  hoja(`<h2>Conecta la tablet</h2><div class="caja codigo t" id="cod">${e(String(c).slice(0,4))} ${e(String(c).slice(4))}</div><h3 style="margin-top:18px">Escríbelo en la tablet del niño</h3><div class="caja">${PASO(1,'En la <strong>tablet</strong> instala y abre Cazadores de Minutos.')}${PASO(2,'Si es la primera vez, toca <strong>Es la tablet de mi hijo</strong> y crea tu PIN. Si ya la usas, toca <strong>Conectar</strong> en la pantalla del niño y pon tu PIN.')}${PASO(3,'En la casilla <strong>Código</strong> escribe estos 8 números.')}</div><div class="espera" id="esp"><i></i><i></i><i></i>Esperando a la tablet</div><p class="nota" style="text-align:center;margin-top:8px">El código dura 15 minutos.</p><button class="link" onclick="cerrar()">Cerrar</button>`);
+  hoja(`<h2>Conecta la tablet</h2><div class="caja codigo t" id="cod">${e(String(c).slice(0,4))} ${e(String(c).slice(4))}</div><h3 style="margin-top:18px">Escríbelo en la tablet del niño</h3><div class="caja">${PASO(1,'En la <strong>tablet</strong> instala y abre Cazadores de Minutos.')}${PASO(2,'Toca <strong>Es la tablet de mi hijo</strong> y crea tu PIN. Después toca <strong>Conectar</strong> y <strong>Prefiero usar un código</strong>.')}${PASO(3,'En la casilla <strong>Código</strong> escribe estos 8 números.')}</div><p class="nota">¿iPad o iPhone? Abre en Safari vicentesoler365.github.io/cazadores-de-minutos, agrégala a inicio y toca <strong>Es el iPad o iPhone de mi hijo</strong>. Ahí no se bloquean apps.</p><div class="espera" id="esp"><i></i><i></i><i></i>Esperando a la tablet</div><p class="nota" style="text-align:center;margin-top:8px">El código dura 15 minutos.</p><button class="link" onclick="cerrar()">Cerrar</button>`);
   const mirar=async()=>{
     if(turno!==esperando||!$('#cod'))return;
     if(Date.now()>fin){$('#esp').textContent='El código venció.';$('#cod').outerHTML='<button onclick="codigo()">Pedir otro código</button>';return}

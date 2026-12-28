@@ -65,6 +65,13 @@ const Fam=(()=>{
     async quitar(q){await lista();soloAdmin();await borrar(base()+'/hijos/'+q.hijo)},
     // ---------- administrador ----------
     async adultos(){await lista();soloAdmin();return await leer(base()+'/adultos')||{}},
+    /** El administrador crea la cuenta del otro adulto y la deja unida a la familia, sin códigos. */
+    async crearAdulto(q){
+      await lista();soloAdmin();const c=String(q.correo).trim().toLowerCase(),nombre=limpio(q.nombre);
+      if(!nombre)throw 'Falta el nombre';if(!/^[^@ ]+@[^@ ]+\.[^@ ]+$/.test(c))throw 'Ese correo no está bien escrito';if(String(q.clave).length<6)throw 'La contraseña necesita al menos 6 caracteres';
+      let id;try{id=await n('crearAdulto',{correo:c,clave:q.clave,familia:F.uid})}catch(m){throw /ya tiene cuenta/.test(m)?'Ese correo ya tiene cuenta. Usa la opción de invitar con código.':m}
+      await poner(base()+'/adultos/'+id,{nombre,cazador:{animal:'oso',gorro:'cazador'},correo:c,rol:q.rol==='ayudante'?'ayudante':'adulto',desde:Date.now()});
+    },
     async invitar(q){await lista();soloAdmin();const c=numero();await poner('invitaciones/'+c,{familia:F.uid,rol:q.rol,vence:Date.now()+15*60000});return c},
     async unirse(q){
       await lista();const c=String(q.codigo).replace(/\D/g,'');if(c.length!==8)throw 'El código tiene 8 números';

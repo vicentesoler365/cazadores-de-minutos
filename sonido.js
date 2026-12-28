@@ -1,8 +1,8 @@
 "use strict";
 /* Música y efectos hechos con sintetizador: no hay grabaciones ni descargas.
-   La música es una melodía propia que se arma por compases; cada campamento tiene su escala, su pulso y su timbre. */
+   Tres canciones propias, movidas, y seis arreglos: cada campamento tiene su escala, su pulso y su timbre. */
 const Sonido=(()=>{
-  let a=null,maestro,canalM,canalF,ruido,reloj=0,paso=0,cuando=0,tema=0,quiero=false,semilla=7,frase=[];
+  let a=null,maestro,canalM,canalF,ruido,reloj=0,paso=0,cuando=0,tema=0,quiero=false;
   const leer=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v==='1'}catch(x){return d}};
   const op={musica:leer('musica',true),efectos:leer('efectos',true),vol:70};
   try{const v=localStorage.getItem('vol');if(v!==null)op.vol=Math.max(0,Math.min(100,+v||0))}catch(x){}
@@ -34,51 +34,64 @@ const Sonido=(()=>{
   }
   const marimba=(c,n,t,v)=>{nota(c,'sine',hz(n),t,.5,v);nota(c,'sine',hz(n)*4,t,.09,v*.35)};
 
-  /* ---------- música ---------- */
-  // [tónica, escala, pulsos por minuto, acordes (grados de la escala), timbre]
-  const ESTILOS=[
-    [60,[0,2,4,7,9],96,[0,3,4,3],'marimba'],     // Bosque
-    [62,[0,2,4,7,9],108,[0,4,3,4],'cuerda'],     // Isla
-    [57,[0,3,5,7,10],80,[0,2,3,2],'flauta'],     // Noche
-    [52,[0,3,5,7,10],104,[0,0,3,2],'marimba'],   // Volcán
-    [65,[0,2,4,7,9],84,[0,3,0,4],'campana'],     // Nieve
-    [55,[0,1,4,5,7,8,10],92,[0,1,0,3],'cuerda']  // Desierto
+  /* ---------- música: canción corta con batería, bajo, acordes y melodía ---------- */
+  const MAYOR=[0,2,4,5,7,9,11],MENOR=[0,2,3,5,7,8,10],ARABE=[0,1,4,5,7,8,10];
+  // Cada canción: parte A y parte B de 4 compases. Números = notas de la escala, '.' = silencio.
+  const t=x=>x.split('|').map(c=>c.trim().split(/\s+/).map(v=>v==='.'?null:+v));
+  const CANCIONES=[
+    {aA:[0,4,5,3],A:t('4 . . 4 . 5 . 4 . . 2 . 4 . 7 .|8 . . 8 . 7 . 6 . . 4 . 6 . 8 .|9 . . 9 . 8 . 7 . . 5 . 7 . 9 .|7 . 5 . 3 . 5 . 7 . 7 . 8 . . .'),
+     aB:[3,4,0,5],B:t('7 . 7 7 . 5 . 7 . . 9 . 7 . 5 .|8 . 8 8 . 6 . 8 . . 10 . 8 . 6 .|9 . 9 9 . 7 . 9 . . 11 . 9 . 7 .|9 . 8 . 7 . 5 . 7 . . . 7 7 7 .')},
+    {aA:[0,5,2,6],A:t('4 . 4 . 2 . 4 . 7 . . 4 . . 2 .|5 . 5 . 4 . 5 . 7 . . 5 . . 7 .|6 . 6 . 4 . 6 . 9 . . 6 . . 4 .|8 . 8 . 6 . 8 . 10 . 8 . 6 . . .'),
+     aB:[5,6,0,0],B:t('9 . . 9 . . 7 . 9 . 10 . 9 . 7 .|10 . . 10 . . 8 . 10 . 11 . 10 . 8 .|11 . . 11 . . 9 . 11 . 9 . 7 . 4 .|7 . 7 . 4 . 2 . 4 . . . 4 4 4 .')},
+    {aA:[0,3,4,0],A:t('7 . 4 . 2 . 4 . 7 . 7 . 9 . 7 .|7 . 5 . 3 . 5 . 7 . 7 . 10 . 7 .|8 . 6 . 4 . 6 . 8 . 8 . 11 . 8 .|9 . 9 . 8 . 8 . 7 . . . . . . .'),
+     aB:[5,3,0,4],B:t('9 . 7 . 5 . 9 . . 9 . 9 8 . 7 .|10 . 7 . 5 . 10 . . 10 . 10 9 . 7 .|11 . 9 . 7 . 11 . . 11 . 11 9 . 7 .|8 . 8 . 6 . 8 . 11 . . . 8 8 8 .')}
   ];
-  const azar=()=>{semilla=(semilla*1103515245+12345)&0x7fffffff;return semilla/0x7fffffff};
+  // [tónica, escala, pulsos por minuto, canción, timbre]
+  const ESTILOS=[
+    [60,MAYOR,126,0,'pluma'],    // Bosque
+    [62,MAYOR,132,2,'marimba'],  // Isla
+    [57,MENOR,128,1,'neon'],     // Noche
+    [52,MENOR,138,1,'neon'],     // Volcán
+    [65,MAYOR,130,2,'campana'],  // Nieve
+    [55,ARABE,124,0,'pluma']     // Desierto
+  ];
+  const FORMA=['A','A','B','A','B','B'];                      // 24 compases y vuelve a empezar
   const grado=(e,g)=>{const n=e[1].length,k=((g%n)+n)%n;return e[0]+e[1][k]+12*Math.floor(g/n)};
-  /** Dos compases de melodía que se repiten y se varían: así se recuerda y no cansa. */
-  function inventar(){let g=5;frase=[];for(let i=0;i<16;i++){const suena=i%4===0||azar()<.42;if(suena){g+=Math.round(azar()*4-2);g=Math.max(3,Math.min(9,g))}frase.push(suena?g:null)}frase[15]=null;frase[0]=5}
   function toca(e,n,t,v){
-    if(e[4]==='marimba')marimba(canalM,n,t,v);
-    else if(e[4]==='cuerda'){nota(canalM,'triangle',hz(n),t,.45,v);nota(canalM,'triangle',hz(n)*2.003,t,.18,v*.3)}
-    else if(e[4]==='flauta')nota(canalM,'sine',hz(n+12),t,.55,v*.75,0,.07);
-    else{nota(canalM,'sine',hz(n+12),t,1.1,v*.6);nota(canalM,'sine',hz(n+12)*2.76,t,.4,v*.16)}
+    const q=e[4];
+    if(q==='marimba')marimba(canalM,n,t,v*1.25);
+    else if(q==='campana'){nota(canalM,'triangle',hz(n),t,.32,v);nota(canalM,'sine',hz(n+12)*1.5,t,.18,v*.3)}
+    else if(q==='neon'){nota(canalM,'sawtooth',hz(n),t,.2,v*.5);nota(canalM,'square',hz(n)*1.004,t,.2,v*.32)}
+    else{nota(canalM,'square',hz(n),t,.17,v*.45);nota(canalM,'triangle',hz(n+12),t,.12,v*.4)}
   }
+  const bombo=t=>{nota(canalM,'sine',150,t,.17,.42,44,.002)},
+    caja=t=>{soplo(canalM,t,.13,.26,1900,1200,.7);nota(canalM,'triangle',210,t,.09,.12,130,.002)},
+    platillo=(t,v)=>soplo(canalM,t,.045,v,8200,0,1.4);
   function compas(){
     if(!a||a.state!=='running')return;
-    const e=ESTILOS[tema]||ESTILOS[0],medio=60/e[2]/2;
+    const e=ESTILOS[tema]||ESTILOS[0],c=CANCIONES[e[3]],dieciseis=60/e[2]/4;
     if(cuando<a.currentTime)cuando=a.currentTime+.06;
     while(cuando<a.currentTime+.35){
-      const i=paso%16,vuelta=Math.floor(paso/16),acorde=e[3][Math.floor(paso/8)%4];
-      if(i===0&&(vuelta%8===0||!frase.length))inventar();
-      const descanso=vuelta%8===7;                       // un respiro cada ocho vueltas
-      if(!descanso&&frase[i]!=null)toca(e,grado(e,frase[i]+(vuelta%4===3&&i>7?1:0)),cuando,.13);
-      if(i%8===0){for(const g of [0,2])nota(canalM,'triangle',hz(grado(e,acorde+g)),cuando,medio*8,.03,0,.25);if(vuelta%4>0)nota(canalM,'sine',130,cuando,.14,.2,48)}
-      if(i%8===0)nota(canalM,'triangle',hz(grado(e,acorde)-12),cuando,medio*5,.13,0,.02);
-      if(i%8===4)nota(canalM,'triangle',hz(grado(e,acorde+2)-12),cuando,medio*3,.08,0,.02);
-      if(vuelta%4>0&&i%2===1)soplo(canalM,cuando,.05,.022,5200,0,2);
-      if(vuelta%4>1&&i%8===4)soplo(canalM,cuando,.09,.05,900,300,1);
-      if(tema===2&&i===10&&azar()<.35)for(let k=0;k<3;k++)nota(canalM,'sine',4100,cuando+k*.07,.04,.012); // grillo
-      cuando+=medio*(paso%2?.94:1.06);paso++;
+      const i=paso%16,bar=Math.floor(paso/16),parte=FORMA[Math.floor(bar/4)%6],b4=bar%4,intro=bar<2,final=b4===3,x=cuando+(i%2?dieciseis*.12:0),
+        acorde=c['a'+parte][b4],m=c[parte][b4][i];
+      if(i%4===0)bombo(x);
+      if(i===4||i===12)caja(x);
+      if(final&&parte==='B'&&i>11)caja(x);                     // redoble para volver
+      if(i%4===2)platillo(x,.1);else if(i%2===1)platillo(x,.035);
+      const bajo=[0,null,null,0,null,null,7,null,0,null,null,0,null,null,7,7][i];
+      if(bajo!=null){const n=grado(e,acorde)-24+(bajo?12:0);nota(canalM,'triangle',hz(n),x,dieciseis*2.2,.34);nota(canalM,'square',hz(n),x,dieciseis*1.4,.05)}
+      if(i%4===2)for(const g of [0,2,4])nota(canalM,'triangle',hz(grado(e,acorde+g)),x,.11,.06); // acordes a contratiempo
+      if(!intro&&m!=null){toca(e,grado(e,m),x,.2);if(parte==='B'&&i%4===0)toca(e,grado(e,m-2),x,.09)}
+      cuando+=dieciseis;paso++;
     }
   }
   function musica(si,t){
-    if(t!=null&&t!==tema){tema=t;frase=[]}
+    if(t!=null&&t!==tema){tema=t;paso=0}
     quiero=si;
     const va=si&&op.musica&&!document.hidden;
     if(!a&&va)try{abrir()}catch(x){}
     if(!a)return;
-    canalM.gain.cancelScheduledValues(a.currentTime);canalM.gain.setTargetAtTime(va?op.vol/100*2.2*(bajo?.15:1):0,a.currentTime,va&&!bajo?.6:.12);
+    canalM.gain.cancelScheduledValues(a.currentTime);canalM.gain.setTargetAtTime(va?op.vol/100*1.4*(bajo?.15:1):0,a.currentTime,va&&!bajo?.6:.12);
     if(va&&!reloj){a.resume();cuando=0;reloj=setInterval(compas,90)}
     if(!va&&reloj){clearInterval(reloj);reloj=0}
   }

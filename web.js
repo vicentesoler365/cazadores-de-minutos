@@ -1,5 +1,5 @@
 "use strict";
-/* iPhone y navegador: hace el papel de Android en app.html. Solo es el lado del adulto. */
+/* iPhone y navegador: hace el papel de Android en app.html. Aquí está el adulto; el niño está en nino.js. */
 window.Android||(window.Android=(()=>{
   const LOCAL=location.hostname==='localhost',X='http://localhost:8765',K='AIzaSyAKY-u-OLcAIijMUsBH5f9Xs8SVwllEs-4'; // identifica el proyecto, no da permisos
   const BASE=LOCAL?X:'https://cazadores-de-minutos-default-rtdb.firebaseio.com',CUENTAS=LOCAL?X+'/accounts:':'https://identitytoolkit.googleapis.com/v1/accounts:',TOKENS=LOCAL?X+'/token':'https://securetoken.googleapis.com/v1/token';
@@ -24,12 +24,17 @@ window.Android||(window.Android=(()=>{
     })());
   }
   const db=async(metodo,ruta,dato)=>pedido(BASE+'/'+ruta+'.json?auth='+encodeURIComponent(await token()),metodo,dato===undefined?undefined:JSON.stringify(dato));
+  const nino=window.Nino({cuenta,pedido,BASE,TOKENS,K});
+  // De quién es este equipo: del niño si ya tiene PIN, de un adulto si ya entró con su correo.
   const H={
-    estado:()=>({modo:'padre',adulto:false,codigoApp:'web',version:null,tema:0,misiones:[]}),
+    ...nino.H,
+    estado:()=>nino.activo()||!(P.renovar||P.correo)?nino.H.estado():{modo:'padre',adulto:false,sinBloqueo:true,codigoApp:'web',version:null,tema:0,misiones:[]},
     'n.sesion':()=>({hay:!!P.renovar,uid:P.uid||'',correo:P.correo||''}),
     'n.entrar':q=>entrar(q.nueva?'signUp':'signInWithPassword',q.correo,q.clave),
     'n.recuperar':q=>cuenta('sendOobCode',{requestType:'PASSWORD_RESET',email:q.correo}),
     'n.familia':()=>null,
+    // La cuenta nueva se crea aparte: el administrador sigue adentro con la suya.
+    'n.crearAdulto':async q=>{const r=await cuenta('signUp',{email:q.correo,password:q.clave,returnSecureToken:true});await pedido(BASE+'/cuentas/'+r.localId+'/familia.json?auth='+encodeURIComponent(r.idToken),'PUT',JSON.stringify(q.familia));return r.localId},
     'n.confirmar':q=>entrar('signInWithPassword',P.correo,q.clave),
     'n.clave':async q=>{await entrar('signInWithPassword',P.correo,q.actual);const r=await cuenta('update',{idToken:P.token,password:q.nueva,returnSecureToken:true});if(r.refreshToken)toma(P.uid,r.idToken,r.refreshToken,+r.expiresIn)},
     'n.borrarCuenta':async()=>{await cuenta('delete',{idToken:await token()});P={};guardar()},
@@ -39,7 +44,8 @@ window.Android||(window.Android=(()=>{
   const FRASES=[[/EMAIL_EXISTS/,'Ese correo ya tiene cuenta. Toca Entrar.'],[/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/,'Ese correo y contraseña no coinciden. Si todavía no tienes cuenta, toca Soy nuevo.'],[/INVALID_EMAIL|MISSING_EMAIL/,'Ese correo no está bien escrito'],
     [/TOO_MANY_ATTEMPTS/,'Demasiados intentos. Espera unos minutos o cambia tu contraseña.'],[/USER_DISABLED/,'Esa cuenta está desactivada'],[/WEAK_PASSWORD/,'La contraseña necesita al menos 6 caracteres'],[/^VENCIDA/,'Tu sesión terminó. Entra otra vez.'],
     [/^40[13]/,'Falta publicar las reglas en Firebase (Realtime Database, Reglas).'],[/^SIN_RED/,'No hay internet'],[/^LENTO/,'No pude conectarme. Revisa tu internet y prueba otra vez.']];
-  const explicar=x=>(FRASES.find(f=>f[0].test(x.message))||[0,'Algo falló. Prueba otra vez.'])[1];
+  const propio=m=>/^MAL /.test(m)?m.slice(4):'';
+  const explicar=x=>propio(x.message)||(FRASES.find(f=>f[0].test(x.message))||[0,'Algo falló. Prueba otra vez.'])[1];
   return {llamar:async(id,a,d)=>{let r,ok=true;try{if(!H[a])throw Error('?');r=await H[a](JSON.parse(d))}catch(x){ok=false;r=explicar(x)}window.resp(id,ok,r===undefined?null:r)}};
 })());
 document.addEventListener('touchstart',()=>{},{passive:true}); // sin esto, Safari no anima los botones al tocarlos
