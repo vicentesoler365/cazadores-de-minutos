@@ -148,7 +148,7 @@ main.entra .barra i{animation:llena .9s ease-out both}main.entra .medallas span{
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"></div><div id="hoja" hidden></div><div id="toast" hidden></div>
-<script src="dibujos.js?v=6.0"></script><script src="sonido.js?v=6.0"></script><script src="web.js?v=6.0"></script><script src="familia.js?v=6.0"></script>
+<script src="dibujos.js?v=6.1"></script><script src="sonido.js?v=6.1"></script><script src="web.js?v=6.1"></script><script src="familia.js?v=6.1"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -370,6 +370,7 @@ async function abrirPanel(p){pest=p;panel=await hacer('panel');vista='jefe';ulti
 function irPest(p){suena('pagina');pest=p;ultimo='';scrollTo(0,0);pintar(true)}
 async function salirJefe(){await hacer('salirAdulto');vista='mapa';ultimo='';refrescar(true)}
 async function adulto(accion,datos){await hacer(accion,datos);panel=await pedir('panel');S=await pedir('estado');ultimo='';pintar(true)}
+const nuevasTablet=P=>{const l=(P.apps||[]).filter(a=>a.nueva);return l.length?`<h2>Apps nuevas</h2>${l.map(a=>`<div class="caja"><h3>${e(a.nombre)}</h3><div class="dos"><button class="verde" data-id="${e(a.app)}" onclick="aprobarApp(this.dataset.id)">Permitir</button><button class="blanco" data-id="${e(a.app)}" onclick="regla(this.dataset.id,2,null)">No permitir</button></div></div>`).join('')}`:''};
 function vistaJefe(){
   if(!panel)return '';
   const P=panel,pend=S.misiones.filter(m=>m.estado==='pendiente');
@@ -380,7 +381,7 @@ function vistaJefe(){
       [P.accesibilidad,'Activa el control',P.trabado?TRABADO:'Sin este permiso no se cierra ninguna app. Te llevo paso a paso.',"guiaControl()",'Activar paso a paso']],
       van=pasos.filter(x=>x[0]).length;
     c=(van<3?`<h2>Para empezar: ${van} de 3</h2><div class="caja">${pasos.map((x,i)=>`<div class="paso ${x[0]?'ok':''}"><b>${x[0]?ico('ok'):i+1}</b><div><h3 style="padding-top:8px">${x[1]}</h3>${x[0]?'':`<p class="nota">${x[2]}</p><button class="${pasos.findIndex(y=>!y[0])===i?'':'blanco'}" onclick="${x[3]}">${x[4]}</button>${x[5]||''}`}</div></div>`).join('')}</div>`:'')+
-    tarjetaBloqueo(P)+tarjetaLimite(P)+
+    nuevasTablet(P)+tarjetaBloqueo(P)+tarjetaLimite(P)+
     `<h2>Por revisar</h2>${pend.map(m=>`<div class="caja"><h3>${e(m.icono)} ${e(m.nombre)}</h3>${P.fotos[m.id]?`<img class="prueba" alt="Foto de la misión" src="data:image/jpeg;base64,${P.fotos[m.id]}">`:''}<div class="dos"><button class="verde" onclick="adulto('aprobar',{id:${m.id}})">Aprobar +${m.minutos}</button><button class="blanco" onclick="adulto('rechazar',{id:${m.id}})">Que la repita</button></div></div>`).join('')||'<p class="nota">No hay misiones esperando.</p>'}
     <h2>Premios que se guardan</h2><p class="nota">Van al cofre y sirven para otro día. Ahora tiene ${reloj(S.disponible)}.</p><div class="dos"><button class="verde" onclick="adulto('tiempo',{min:10})">Premio +10</button><button class="blanco" onclick="adulto('tiempo',{min:-10})">Quitar 10</button></div>
     <h2>Historial</h2><div class="caja nota">${e(P.historial||'Todavía no hay movimientos.').replace(/\n/g,'<br>')}</div>`;
@@ -409,7 +410,7 @@ function marcar(b){const p=b.parentNode;p.dataset.v=b.textContent;[...p.children
 /* Reglas: la misma pantalla en la tablet (directo) y en el teléfono (a distancia). */
 const lejos=()=>vista==='padre';
 const reglas=()=>lejos()?hijos[hijo].detalle:null;
-const CLAVES=['todas','finde','fGratis','fDesde','fHasta','gratis','max','noche','desde','hasta','ruleta','ahorro','sorpresas','horarios'];
+const CLAVES=['todas','finde','fGratis','fDesde','fHasta','gratis','max','noche','desde','hasta','ruleta','ahorro','sorpresas','horarios','porDia','semana','aprobarNuevas'];
 const DIAS='LMXJVSD';
 /* Android esconde este permiso a las apps que no vienen de Play Store. */
 const TRABADO='Aparece activado, pero Android lo detuvo. En Ajustes apágalo y vuelve a encenderlo.',
@@ -440,15 +441,22 @@ const plano=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 function buscarApp(t){buscada=t;let n=0;document.querySelectorAll('[data-app]').forEach(x=>{x.hidden=!plano(x.dataset.app).includes(plano(t));if(!x.hidden)n++});$('#nada').hidden=n>0}
 function vistaApps(P){
   const u=a=>a.semana==null?+a.uso||0:+a.semana,l=[...P.apps].sort((a,b)=>u(b)-u(a)||a.nombre.localeCompare(b.nombre)),usadas=l.filter(a=>u(a)>0),top=usadas.slice(0,5),tope=top.length?u(top[0]):1,
-    sinControl=lejos()?P.control===false:!P.accesibilidad,nueva=l.some(a=>a.hoy!=null);
+    sinControl=lejos()?P.control===false:!P.accesibilidad,nueva=l.some(a=>a.hoy!=null),esperan=l.filter(a=>a.nueva);
   const una=(a,barra)=>{const cerrada=a.hoy||a.tipo===2,id=e(a.app);
     return `<div class="caja" ${barra?'':`data-app="${e(a.nombre)}" ${plano(a.nombre).includes(plano(buscada))?'':'hidden'}`}><div class="fila2"><h3>${e(a.nombre)}</h3>${cerrada?`<span class="cartel">${a.tipo===2?'Bloqueada':'Bloqueada hoy'}</span>`:''}</div>${barra?`<div class="uso"><i style="width:${Math.max(4,100*u(a)/tope)}%"></i></div>`:''}<p class="nota">${u(a)?`${rato(+a.uso||0)} hoy, ${rato(u(a))} esta semana`:'Sin uso esta semana'}</p>
     ${nueva||cerrada?`<button class="${cerrada?'verde':'blanco'}" data-id="${id}" onclick="bloquearApp(this.dataset.id,${!cerrada})">${cerrada?'Desbloquear':'Bloquear por hoy'}</button>`:''}
     ${barra?'':'<details><summary>Regla y máximo</summary>'}<div class="dos"><label>Regla<select data-id="${id}" onchange="regla(this.dataset.id,this.value,null)">${['Gasta','Libre','Bloqueada'].map((t,k)=>`<option value="${k}" ${a.tipo===k?'selected':''}>${t}</option>`).join('')}</select></label><label>Máx. min al día<input type="number" inputmode="numeric" placeholder="Sin máximo" value="${+a.tope||''}" data-id="${id}" onchange="regla(this.dataset.id,null,this.value)"></label></div>${barra?'':'</details>'}</div>`};
   return (sinControl?`<div class="falla"><strong>Los bloqueos no están funcionando.</strong> El control de la tablet está apagado. ${lejos()?'En la tablet entra a Jefe, Tablet y actívalo.':`${P.trabado?TRABADO:''}<button onclick="guiaControl()">Activarlo</button>`}</div>`:'')+
   (P.hoyTodo?'<div class="falla">Hoy están bloqueadas todas las apps, menos las libres.</div>':'')+
+  (esperan.length?`<h2>Apps nuevas</h2>${esperan.map(a=>`<div class="caja"><h3>${e(a.nombre)}</h3><p class="nota">Está cerrada hasta que decidas.</p><div class="dos"><button class="verde" data-id="${e(a.app)}" onclick="aprobarApp(this.dataset.id)">Permitir</button><button class="blanco" data-id="${e(a.app)}" onclick="regla(this.dataset.id,2,null)">No permitir</button></div></div>`).join('')}`:'')+
   `<h2>Las que más usa</h2><p class="nota">Hoy lleva ${rato(+P.usado||0)} de pantalla que gasta minutos.</p>${top.map(a=>una(a,1)).join('')||'<div class="caja"><p class="nota">Todavía no hay datos. La lista se llena sola a medida que usa la tablet con el control activado.</p></div>'}
   <h2>Todas las apps</h2><input id="bApp" type="search" aria-label="Buscar una app" placeholder="Buscar una app" value="${e(buscada)}" oninput="buscarApp(this.value)">${l.sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(a=>una(a)).join('')}<p class="nota" id="nada" style="margin-top:14px" ${l.some(a=>plano(a.nombre).includes(plano(buscada)))?'hidden':''}>No hay ninguna app con ese nombre.</p>`;
+}
+async function aprobarApp(app){
+  suena('red');
+  if(!lejos())return adulto('aprobarApp',{app});
+  await orden({tipo:'aprobarApp',app});const a=reglas().apps.find(x=>x.app===app);if(a)a.nueva=false;
+  const s=hijos[hijo].estado;recordar({nuevas:(s.nuevas||[]).filter(n=>!a||n!==a.nombre)});
 }
 async function bloquearApp(app,si){
   const P=lejos()?reglas():panel,a=P.apps.find(x=>x.app===app);if(!a)return;suena(si?'red':'cofre');
@@ -462,6 +470,7 @@ function vistaReglas(P){
   return tarjetaLimite(P)+`<details ${masOp?'open':''} ontoggle="masOp=this.open"><summary>Más opciones</summary>
   <h2>Horarios bloqueados</h2>${hs.map((h,i)=>`<div class="caja fila"><div><h3>${e(h.nombre)}</h3><p class="nota">${e(h.desde)} a ${e(h.hasta)}, ${h.dias==='1111111'?'todos los días':h.dias==='1111100'?'lunes a viernes':[...DIAS].filter((d,k)=>h.dias[k]==='1').join(' ')}</p></div><button class="blanco" style="width:auto;margin:0" onclick="quitarHorario(${i})">Quitar</button></div>`).join('')}
   <button class="blanco" onclick="nuevoHorario()">Agregar comida, colegio u otro</button>
+  ${P.aprobarNuevas===undefined?'':`<h2>Apps nuevas</h2><div class="caja"><label class="marca"><input type="checkbox" ${P.aprobarNuevas?'checked':''} onchange="enviarAjustes({aprobarNuevas:this.checked})">Esperan mi permiso antes de poder abrirse</label></div>`}
   <h2>Sorpresas del juego</h2><div class="caja">${[['ruleta','Trampa de la suerte: de 1 a 5 minutos al día'],['ahorro','Premio por ahorrar: +10 % el domingo'],['sorpresas','Misión sorpresa cada tarde']].map(x=>`<label class="marca"><input type="checkbox" ${P[x[0]]?'checked':''} onchange="enviarAjustes({${x[0]}:this.checked})">${x[1]}</label>`).join('')}</div>
   <h2>Tope de pantalla</h2><div class="caja"><label style="margin-top:0">Máximo al día contando lo ganado, en minutos (0 = sin tope)<input id="aM" type="number" value="${+P.max||0}"></label><button class="verde" onclick="guardarTope()">Guardar</button></div></details>`;
 }
@@ -479,34 +488,79 @@ let masOp=false,M=null;
 const rato=m=>m<60?m+' min':(m/60|0)+' h'+(m%60?' '+m%60+' min':'');
 /* Por dentro se guarda la hora en que se cierran (desde) y en que se abren (hasta). */
 const abreP=(P,f)=>f?P.fHasta:P.hasta,cierraP=(P,f)=>f?P.fDesde:P.desde;
+const NOMBRES=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+function fraseSemana(P){return `<div class="tabla"><table>${NOMBRES.map((n,i)=>{const d=(P.semana||[])[i]||{};return `<tr><td>${n}</td><td><b>${rato(+d.gratis||0)}</b></td><td>${P.noche?`${e(d.hasta)} a ${e(d.desde)}`:''}</td></tr>`}).join('')}</table></div>`}
 function fraseLimite(P,f){return `<p class="frase">${f?'Sábado y domingo':P.finde?'De lunes a viernes':'Puede usarla'} <b>${rato(+(f?P.fGratis:P.gratis)||0)}</b>${f||P.finde?'':' al día'}${P.noche?`, de <b>${e(abreP(P,f))}</b> a <b>${e(cierraP(P,f))}</b>`:', a cualquier hora'}.</p>`}
+/* ---- Cambios solo por hoy: feriado, cumpleaños, enfermo. Mañana vuelve lo normal. ---- */
+const fechaHoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function deHoy(P){const x=P.soloHoy;return x&&x.fecha===fechaHoy()&&(x.gratis>=0||x.cierra||x.sinHorarios)?x:null}
+function tarjetaSoloHoy(P){
+  if(!P.soloHoy)return '';
+  const x=deHoy(P),que=x?[x.gratis>=0?'tiene <b>'+rato(x.gratis)+'</b>':'',x.cierra?'se apaga a las <b>'+e(x.cierra)+'</b>':'',x.sinHorarios?'sin horarios bloqueados':''].filter(Boolean).join(', '):'';
+  return x?`<div class="caja"><h3>Solo por hoy</h3><p class="frase">Hoy ${que}.</p><button class="blanco" onclick="enviarHoy({})">Volver a lo normal</button></div>`:`<button class="blanco" onclick="editarHoy()">Cambiar solo por hoy</button>`;
+}
+let H=null;
+function editarHoy(){
+  const P=lejos()?{...reglas(),...reglas().ajustes}:panel,i=(new Date().getDay()+6)%7,d=P.porDia?(P.semana||[])[i]:null,f=P.finde&&i>4;
+  H={min:d?+d.gratis:+(f?P.fGratis:P.gratis)||0,cierra:d?(P.noche?d.desde:''):P.noche?cierraP(P,f):'',sin:false,tiempo:!!P.todas,horarios:(P.horarios||[]).length>0};
+  H.antes={min:H.min,cierra:H.cierra};pintarHoy();
+}
+function sumaHoy(k){H.min=Math.max(0,Math.min(720,(k>0?Math.floor(H.min/15):Math.ceil(H.min/15))*15+k));$('#qHoy').textContent=rato(H.min)}
+function pintarHoy(){
+  hoja(`<h2>Solo por hoy</h2><p class="nota">Mañana vuelve lo de siempre.</p><div class="caja">${H.tiempo?`<label style="margin-top:0">Tiempo de hoy</label><div class="rueditas"><button type="button" class="blanco" aria-label="Menos" onclick="sumaHoy(-15)">${ico('menos')}</button><span class="t" id="qHoy">${rato(H.min)}</span><button type="button" class="blanco" aria-label="Más" onclick="sumaHoy(15)">${ico('mas')}</button></div>`:''}<label>Hoy se apaga a las<input type="time" value="${e(H.cierra)}" onchange="H.cierra=this.value"></label></div>
+  ${H.horarios?`<label class="marca"><input type="checkbox" ${H.sin?'checked':''} onchange="H.sin=this.checked">Hoy sin horarios bloqueados (colegio, comidas)</label>`:''}
+  <button class="verde" onclick="guardarHoy()">Guardar para hoy</button><button class="link" onclick="cerrar()">Cancelar</button>`);
+}
+async function guardarHoy(){
+  const q={gratis:H.tiempo&&H.min!==H.antes.min?H.min:-1,cierra:H.cierra!==H.antes.cierra?H.cierra:'',sinHorarios:H.sin};
+  if(q.gratis<0&&!q.cierra&&!q.sinHorarios){cerrar();return aviso('No cambiaste nada')}
+  await enviarHoy(q);cerrar();
+}
+async function enviarHoy(q){
+  q={gratis:-1,cierra:'',sinHorarios:false,...q};
+  if(lejos()){await orden({...q,tipo:'solohoy'});reglas().ajustes.soloHoy={...q,fecha:fechaHoy()};recordar()}
+  else{await adulto('soloHoy',q);aviso('Listo, vale por hoy')}
+}
 function tarjetaLimite(P){
   if(lejos()&&P.todas===undefined)return '<h2>Límite diario</h2><div class="caja"><p class="nota">Actualiza la app en la tablet a la versión 5.2 para usar el límite diario.</p></div>';
-  return `<h2>Límite diario</h2><div class="caja">${P.todas?fraseLimite(P)+(P.finde?fraseLimite(P,1):'')+'<p class="nota">Lo que gana con misiones se suma. El teléfono, los mensajes y la cámara nunca se bloquean.</p>':'<h3>Todavía no hay límite</h3><p class="nota">Elige cuánto tiempo al día puede usar la tablet y entre qué horas.</p>'}
-  <button class="${P.todas?'blanco':''}" onclick="editarLimite()">${P.todas?'Cambiar el límite':'Poner el límite'}</button></div>
+  return `<h2>Límite diario</h2><div class="caja">${P.todas?(P.porDia?fraseSemana(P):fraseLimite(P)+(P.finde?fraseLimite(P,1):''))+'<p class="nota">Lo que gana con misiones se suma. El teléfono, los mensajes y la cámara nunca se bloquean.</p>':'<h3>Todavía no hay límite</h3><p class="nota">Elige cuánto tiempo al día puede usar la tablet y entre qué horas.</p>'}
+  <button class="${P.todas?'blanco':''}" onclick="editarLimite()">${P.todas?'Cambiar el límite':'Poner el límite'}</button></div>${tarjetaSoloHoy(P)}
   <h2>Dar más tiempo hoy</h2><div class="tres">${[15,30,60].map(m=>`<button class="verde" onclick="darTiempo(${m})">+${m===60?'1 h':m+' min'}</button>`).join('')}</div><p class="nota">Vale solo por hoy. Si ya pasó la hora, las apps se abren por ese rato.</p>`;
 }
 function darTiempo(min){suena('moneda');return lejos()?orden({tipo:'tiempo',min,hoy:true,motivo:'Tiempo extra',de:yo.nombre||''}):adulto('tiempo',{min,hoy:true}).then(()=>aviso('Tiene '+rato(min)+' más por hoy'))}
 function editarLimite(){
   const P=lejos()?{...reglas(),...reglas().ajustes}:panel,n=!P.todas;
-  M={min:n?120:+P.gratis,franja:n?true:P.noche,a:n&&!P.noche?'09:00':P.hasta,c:n&&!P.noche?'20:00':P.desde,finde:!!P.finde,fmin:P.finde?+P.fGratis:180,fa:P.finde?P.fHasta:'09:00',fc:P.finde?P.fDesde:'21:00',quita:!n};pintarLimite();
+  M={min:n?120:+P.gratis,franja:n?true:P.noche,a:n&&!P.noche?'09:00':P.hasta,c:n&&!P.noche?'20:00':P.desde,fmin:P.finde?+P.fGratis:180,fa:P.finde?P.fHasta:'09:00',fc:P.finde?P.fDesde:'21:00',quita:!n,
+    modo:P.porDia?'dia':P.finde?'finde':'igual',puedeDia:P.porDia!==undefined,dias:P.porDia&&(P.semana||[]).length===7?P.semana.map(d=>({min:+d.gratis,a:d.hasta,c:d.desde})):null};
+  pintarLimite();
 }
-function sumaLimite(k,d){M[k]=Math.max(0,Math.min(720,(d>0?Math.floor(M[k]/15):Math.ceil(M[k]/15))*15+d));$('#q'+k).textContent=rato(M[k])}
+const sumar=(v,d)=>Math.max(0,Math.min(720,(d>0?Math.floor(v/15):Math.ceil(v/15))*15+d));
+function sumaLimite(k,d){M[k]=sumar(M[k],d);$('#q'+k).textContent=rato(M[k])}
+function sumaDia(i,d){M.dias[i].min=sumar(M.dias[i].min,d);$('#qd'+i).textContent=rato(M.dias[i].min)}
+function cambiaModo(v){
+  M.modo=v;
+  if(v==='dia'&&!M.dias)M.dias=NOMBRES.map((n,i)=>i<5?{min:M.min,a:M.a,c:M.c}:{min:M.fmin,a:M.fa,c:M.fc});
+  pintarLimite();
+}
 function pintarLimite(){
-  const cu=(k,t)=>`<label>${t}</label><div class="rueditas"><button type="button" class="blanco" aria-label="Menos" onclick="sumaLimite('${k}',-15)">${ico('menos')}</button><span class="t" id="q${k}">${rato(M[k])}</span><button type="button" class="blanco" aria-label="Más" onclick="sumaLimite('${k}',15)">${ico('mas')}</button></div>`,
-    ho=(a,c)=>`<div class="dos"><label>Se activa a las<input type="time" value="${e(M[a])}" onchange="M.${a}=this.value"></label><label>Se desactiva a las<input type="time" value="${e(M[c])}" onchange="M.${c}=this.value"></label></div>`;
-  hoja(`<h2>Límite diario</h2><div class="caja">${cu('min',M.finde?'De lunes a viernes, tiempo al día':'Tiempo al día')}${M.franja?ho('a','c'):''}</div>
-  ${M.finde?`<div class="caja">${cu('fmin','Sábado y domingo, tiempo al día')}${M.franja?ho('fa','fc'):''}</div>`:''}
-  <label class="marca"><input type="checkbox" ${M.franja?'checked':''} onchange="M.franja=this.checked;pintarLimite()">Solo entre esas horas</label><label class="marca"><input type="checkbox" ${M.finde?'checked':''} onchange="M.finde=this.checked;pintarLimite()">Otro límite el fin de semana</label>
+  const rueda=(q,v,fn)=>`<div class="rueditas"><button type="button" class="blanco" aria-label="Menos" onclick="${fn}-15)">${ico('menos')}</button><span class="t" id="${q}">${rato(v)}</span><button type="button" class="blanco" aria-label="Más" onclick="${fn}15)">${ico('mas')}</button></div>`,
+    horas=(a,c,fa,fc)=>`<div class="dos"><label>Se activa a las<input type="time" value="${e(a)}" onchange="${fa}=this.value"></label><label>Se desactiva a las<input type="time" value="${e(c)}" onchange="${fc}=this.value"></label></div>`,
+    caja=(k,t,a,c)=>`<div class="caja"><label style="margin-top:0">${t}</label>${rueda('q'+k,M[k],`sumaLimite('${k}',`)}${M.franja?horas(M[a],M[c],'M.'+a,'M.'+c):''}</div>`;
+  const cuerpo=M.modo==='dia'?M.dias.map((d,i)=>`<div class="caja"><h3>${NOMBRES[i]}</h3>${rueda('qd'+i,d.min,`sumaDia(${i},`)}${M.franja?horas(d.a,d.c,`M.dias[${i}].a`,`M.dias[${i}].c`):''}</div>`).join('')
+    :caja('min',M.modo==='finde'?'De lunes a viernes, tiempo al día':'Tiempo al día','a','c')+(M.modo==='finde'?caja('fmin','Sábado y domingo, tiempo al día','fa','fc'):'');
+  hoja(`<h2>Límite diario</h2><label>Días<select onchange="cambiaModo(this.value)">${[['igual','Todos los días igual'],['finde','Fin de semana distinto'],...(M.puedeDia?[['dia','Cada día distinto']]:[])].map(o=>`<option value="${o[0]}" ${M.modo===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>${cuerpo}
+  <label class="marca"><input type="checkbox" ${M.franja?'checked':''} onchange="M.franja=this.checked;pintarLimite()">Solo entre esas horas</label>
   <p class="nota" style="margin-top:12px">Cuenta para todas las apps, menos teléfono, mensajes, contactos, reloj y cámara. Para dejar libre una del colegio, cámbiala en Apps.</p>
   <button class="verde" onclick="guardarLimite()">Guardar el límite</button>${M.quita?`<button class="link" onclick="quitarLimite()">Quitar el límite</button>`:''}<button class="link" onclick="cerrar()">Cancelar</button>`);
 }
 async function guardarLimite(){
-  const bien=(a,c)=>a&&c&&a<c;
-  if(M.franja&&(!bien(M.a,M.c)||M.finde&&!bien(M.fa,M.fc))){suena('error');return aviso('La hora de desactivar debe ser después de la de activar')}
-  await enviarAjustes({todas:true,gratis:M.min,noche:M.franja,desde:M.c,hasta:M.a,finde:M.finde,fGratis:M.fmin,fDesde:M.fc,fHasta:M.fa});cerrar();suena('conecta');
+  const bien=(a,c)=>a&&c&&a<c,porDia=M.modo==='dia',finde=M.modo==='finde';
+  const pares=porDia?M.dias.map(d=>[d.a,d.c]):[[M.a,M.c],...(finde?[[M.fa,M.fc]]:[])];
+  if(M.franja&&pares.some(p=>!bien(p[0],p[1]))){suena('error');return aviso('La hora de desactivar debe ser después de la de activar')}
+  await enviarAjustes({todas:true,gratis:M.min,noche:M.franja,desde:M.c,hasta:M.a,finde,fGratis:M.fmin,fDesde:M.fc,fHasta:M.fa,
+    ...(M.puedeDia?{porDia,semana:porDia?M.dias.map(d=>({gratis:d.min,desde:d.c||M.c,hasta:d.a||M.a})):[]}:{})});cerrar();suena('conecta');
 }
-function quitarLimite(){confirmar('Podrá usar las apps sin límite de tiempo ni de horas.','Quitar el límite',()=>enviarAjustes({todas:false,noche:false,finde:false}))}
+function quitarLimite(){confirmar('Podrá usar las apps sin límite de tiempo ni de horas.','Quitar el límite',()=>enviarAjustes({todas:false,noche:false,finde:false,porDia:false}))}
 const horariosDe=()=>[...((lejos()?reglas().ajustes:panel).horarios||[])];
 function nuevoHorario(){hoja(`<h2>Horario bloqueado</h2><label>Nombre<input id="hN" list="hL" maxlength="20" placeholder="Colegio"></label><datalist id="hL"><option>Colegio<option>Almuerzo<option>Cena<option>Tareas</datalist><div class="dos"><label>Desde<input id="hD" type="time" value="08:00"></label><label>Hasta<input id="hH" type="time" value="13:00"></label></div><label>Días</label><div class="iconos dias" id="hS">${[...DIAS].map((d,i)=>`<button type="button" class="${i<5?'si':''}" onclick="this.classList.toggle('si')">${d}</button>`).join('')}</div><button class="verde" onclick="guardarHorario()">Guardar horario</button><button class="link" onclick="cerrar()">Cancelar</button>`)}
 async function guardarHorario(){
@@ -520,7 +574,7 @@ function quitarHorario(i){const l=horariosDe();l.splice(i,1);enviarAjustes({hora
 async function regla(app,tipo,tope){
   const a=(lejos()?reglas():panel).apps.find(x=>x.app===app);if(!a)return;tipo=tipo==null?a.tipo:+tipo;tope=tope==null?+a.tope||0:Math.max(0,+tope||0);
   if(document.activeElement)document.activeElement.blur();
-  if(lejos()){await orden({tipo:'regla',app,regla:tipo,tope});const b=reglas().apps.find(x=>x.app===app)||a;b.tipo=tipo;b.tope=tope;recordar()}else adulto('regla',{app:a.app,tipo,tope});
+  if(lejos()){await orden({tipo:'regla',app,regla:tipo,tope});const b=reglas().apps.find(x=>x.app===app)||a;b.tipo=tipo;b.tope=tope;if(b.nueva){b.nueva=false;const s=hijos[hijo].estado;recordar({nuevas:(s.nuevas||[]).filter(n=>n!==b.nombre)})}else recordar()}else adulto('regla',{app:a.app,tipo,tope});
 }
 /* ---- Conectar: en la tablet se escribe el código que muestra el celular del adulto. ---- */
 const PASO=(n,t)=>`<div class="paso"><b>${n}</b><div style="padding-top:6px">${t}</div></div>`;
@@ -600,6 +654,12 @@ function miCuenta(){crear({titulo:'Mi cuenta',jefe:true,cfg:{...JEFE,...(yo.caza
   pie:`<p class="nota" style="text-align:center;margin-top:14px">Entraste como ${e(L.correo)}</p><button class="link" onclick="confirmar('Tendrás que escribir tu correo y contraseña la próxima vez.','Cerrar sesión',cerrarSesion)">Cerrar sesión</button>`})}
 /** ids null = todas las tablets. */
 function pinLejos(ids){const l=ids||Object.keys(hijos).filter(h=>hijos[h].estado);pinDoble(l.length>1?'PIN nuevo para todas':'PIN nuevo de la tablet de '+e(hijos[l[0]].estado.nombre),'Reemplaza el PIN que abre Jefe en la tablet.',async v=>{for(const h of l)await pedir('p.orden',{hijo:h,orden:{tipo:'pin',pin:v}});cerrar();aviso('Enviado. Funciona en unos segundos, si la tablet tiene internet.')})}
+/* ¿Lo que mandé ya llegó? Las órdenes se borran del servidor cuando la tablet las aplica. */
+function avisoLlegada(x,hace){
+  const n=Object.keys(x.ordenes||{}).length;
+  if(n)return `<div class="falla" role="status"><strong>${n===1?'Un cambio todavía no llega':n+' cambios todavía no llegan'} a la tablet.</strong> Se aplica cuando esté encendida y con internet.</div>`;
+  return x.estado.actualizado&&hace>5?`<div class="falla">La tablet no responde hace ${hace<120?hace+' min':(hace/60|0)+' horas'}. Puede estar apagada, dormida o sin internet.</div>`:'';
+}
 function vistaPadre(){
   const cab=(t,b,c)=>`<header class="cab"><div class="col"><button class="avatar" ${c?'disabled style="opacity:1"':'onclick="miCuenta()" aria-label="Mi cuenta"'}>${cara(c||{...JEFE,...(yo.cazador||{})})}</button><h1>${t}</h1>${b||''}</div></header>`,
     sinRed=motivo?`<div class="falla">Tu sesión sigue abierta, pero no pude actualizar. ${e(motivo)} <button class="blanco" onclick="cargarHijos().then(()=>pintar(true))">Reintentar</button></div>`:'';
@@ -616,7 +676,8 @@ function vistaPadre(){
   if(pestH==='misiones')c=`<button class="oro" onclick="misionLejos(0)">Crear misión</button>${m.map(q=>`<div class="caja"><h3>${e(q.icono)} ${e(q.nombre)}</h3><p class="nota">+${+q.min} min${q.estado==='hecha'?'. Cumplida':q.estado==='pendiente'?'. Por revisar':''}</p>${q.tipo&&!q.vence?`<button class="blanco" onclick="misionLejos(${+q.id})">Editar</button>`:''}<button class="link" onclick="confirmar('Se borra la misión de la tablet.','Borrar misión',()=>orden({tipo:'borrar',mision:${+q.id}}))">Borrar</button></div>`).join('')}`;
   else if(pestH==='apps')c=D&&D.apps?vistaApps({...D.ajustes,apps:D.apps,usado:s.usado,control:s.control,hoyTodo:s.hoyTodo}):'<div class="caja"><h3>Todavía no llegan las apps</h3><p class="nota">Abre Cazadores de Minutos en la tablet, con internet.</p></div>';
   else if(pestH==='reglas')c=D&&D.ajustes?vistaReglas({...D.ajustes,apps:D.apps||[],usado:D.usado}):'<div class="caja"><h3>Todavía no llegan las reglas</h3><p class="nota">Actualiza la app en la tablet a la versión 5.0 o posterior y ábrela con internet.</p></div>';
-  else c=`<div class="caja fila"><div style="flex:none;width:96px">${cazador(s.cazador,n,'feliz')}</div><div><div class="t" style="font-size:46px">${reloj(s.disponible||0)}</div><p class="nota">${s.actualizado?(hace?'Actualizado hace '+hace+' min':'Actualizado recién'):'Esperando a la tablet'}<br>${s.racha||0} días seguidos, ${s.cazados||0} min cazados</p></div></div>
+  else c=`<div class="caja fila"><div style="flex:none;width:96px">${cazador(s.cazador,n,'feliz')}</div><div><div class="t" style="font-size:46px">${reloj(s.disponible||0)}</div><p class="nota">${s.actualizado?(hace?'Actualizado hace '+hace+' min':'Actualizado recién'):'Esperando a la tablet'}${s.bateria>=0?', batería '+(+s.bateria)+' %':''}<br>${s.racha||0} días seguidos, ${s.cazados||0} min cazados</p></div></div>
+  ${avisoLlegada(x,hace)}${(s.nuevas||[]).length&&!ayuda()?`<div class="caja"><h3>${s.nuevas.length===1?'Una app nueva espera':s.nuevas.length+' apps nuevas esperan'} tu permiso</h3><p class="nota">${e(s.nuevas.join(', '))}</p><button class="verde" onclick="irH('apps')">Revisar</button></div>`:''}
   ${s.control===false?'<div class="falla"><strong>La tablet no está controlando el tiempo.</strong> En ella entra a Jefe y toca Activa el control.</div>':s.control?`<div class="caja escudo bien">El control está activo. Hoy lleva ${rato(+s.usado||0)} de pantalla.</div>`:''}
   ${ayuda()?'':s.hoyTodo===undefined?`<button class="${s.pausa?'verde':''}" onclick="orden({tipo:'pausa',activa:${!s.pausa}})">${s.pausa?'Reanudar las apps':'Pausar las apps ahora'}</button>`:tarjetaBloqueo(s)}
   ${D&&D.ajustes&&!ayuda()?tarjetaLimite({...D.ajustes}):ayuda()?`<h2>Dar más tiempo hoy</h2><div class="tres">${[15,30,60].map(k=>`<button class="verde" onclick="darTiempo(${k})">+${k===60?'1 h':k+' min'}</button>`).join('')}</div>`:''}
@@ -706,7 +767,7 @@ async function codigo(){
     const s=hijos[n].estado;hoja(`<div style="text-align:center"><h1 style="margin-top:22px">¡Conectados!</h1><div class="tarima">${cazador(s.cazador,0,'feliz')}</div><p>Ya puedes cuidar la tablet de ${e(s.nombre)} desde aquí.</p></div><button onclick="cerrar()">Ver a ${e(s.nombre)}</button>`);
   };setTimeout(mirar,3000);
 }
-async function orden(o){await hacer('p.orden',{hijo,orden:o});aviso('Enviado. Llega en unos segundos.');setTimeout(async()=>{await cargarHijos();pintar()},4000)}
+async function orden(o){await hacer('p.orden',{hijo,orden:o});aviso('Enviado a la tablet');await cargarHijos().catch(()=>{});ultimo='';pintar(true);setTimeout(async()=>{await cargarHijos();ultimo='';pintar()},25000)}
 function perfilLejos(){const de=hijo,s=hijos[de].estado;crear({titulo:'Su cazador',cfg:s.cazador,nombre:s.nombre,tema:s.tema||0,nivel:Math.max(0,NIVELES.findIndex((q,i)=>(s.cazados||0)<[100,300,800,1e9][i])),comprados:s.comprados||[],guardar:async q=>{await hacer('p.orden',{hijo:de,orden:{tipo:'perfil',...q}});cerrar();aviso('Enviado. Llega en unos segundos.')}})}
 function premio(min,motivo){orden({tipo:'tiempo',min,motivo,de:yo.nombre||''})}
 function misionLejos(id){
