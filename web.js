@@ -1,0 +1,47 @@
+"use strict";
+/* iPhone y navegador: hace el papel de Android en app.html. Solo es el lado del adulto. */
+window.Android||(window.Android=(()=>{
+  const LOCAL=location.hostname==='localhost',X='http://localhost:8765',K='AIzaSyAKY-u-OLcAIijMUsBH5f9Xs8SVwllEs-4'; // identifica el proyecto, no da permisos
+  const BASE=LOCAL?X:'https://cazadores-de-minutos-default-rtdb.firebaseio.com',CUENTAS=LOCAL?X+'/accounts:':'https://identitytoolkit.googleapis.com/v1/accounts:',TOKENS=LOCAL?X+'/token':'https://securetoken.googleapis.com/v1/token';
+  let P={};try{P=JSON.parse(localStorage.getItem('sesion'))||{}}catch(x){}
+  const guardar=()=>{try{localStorage.setItem('sesion',JSON.stringify(P))}catch(x){}};
+  async function pedido(url,metodo,cuerpo,tipo='application/json'){
+    let r;const fin=new AbortController(),t=setTimeout(()=>fin.abort(),15000);
+    try{r=await fetch(url,{method:metodo,body:cuerpo,headers:cuerpo?{'Content-Type':tipo}:{},signal:fin.signal,cache:'no-store'})}
+    catch(x){throw Error(navigator.onLine===false?'SIN_RED':'LENTO')}finally{clearTimeout(t)}
+    const s=await r.text();if(!r.ok)throw Error(r.status+' '+s);return JSON.parse(s||'null');
+  }
+  const cuenta=(a,b)=>pedido(CUENTAS+a+'?key='+K,'POST',JSON.stringify(b));
+  const toma=(uid,token,renovar,s)=>{Object.assign(P,{uid,token,renovar,vence:Date.now()+(s-60)*1000});guardar()};
+  async function entrar(accion,email,password){const r=await cuenta(accion,{email,password,returnSecureToken:true});toma(r.localId,r.idToken,r.refreshToken,+r.expiresIn);P.correo=email;guardar()}
+  let renovando=null;
+  async function token(){
+    if(!P.renovar)throw Error('VENCIDA');if(Date.now()<P.vence)return P.token;
+    return renovando||(renovando=(async()=>{
+      try{const r=await pedido(TOKENS+'?key='+K,'POST','grant_type=refresh_token&refresh_token='+encodeURIComponent(P.renovar),'application/x-www-form-urlencoded');toma(r.user_id,r.id_token,r.refresh_token,+r.expires_in);return P.token}
+      catch(x){if(/^400 [^]*(TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN|INVALID_GRANT)/.test(x.message)){P={correo:P.correo};guardar();throw Error('VENCIDA')}throw x}
+      finally{renovando=null}
+    })());
+  }
+  const db=async(metodo,ruta,dato)=>pedido(BASE+'/'+ruta+'.json?auth='+encodeURIComponent(await token()),metodo,dato===undefined?undefined:JSON.stringify(dato));
+  const H={
+    estado:()=>({modo:'padre',adulto:false,codigoApp:'web',version:null,tema:0,misiones:[]}),
+    'n.sesion':()=>({hay:!!P.renovar,uid:P.uid||'',correo:P.correo||''}),
+    'n.entrar':q=>entrar(q.nueva?'signUp':'signInWithPassword',q.correo,q.clave),
+    'n.recuperar':q=>cuenta('sendOobCode',{requestType:'PASSWORD_RESET',email:q.correo}),
+    'n.familia':()=>null,
+    'n.confirmar':q=>entrar('signInWithPassword',P.correo,q.clave),
+    'n.clave':async q=>{await entrar('signInWithPassword',P.correo,q.actual);const r=await cuenta('update',{idToken:P.token,password:q.nueva,returnSecureToken:true});if(r.refreshToken)toma(P.uid,r.idToken,r.refreshToken,+r.expiresIn)},
+    'n.borrarCuenta':async()=>{await cuenta('delete',{idToken:await token()});P={};guardar()},
+    'n.salir':()=>{P={correo:P.correo};guardar()},
+    'n.leer':q=>db('GET',q.ruta),'n.poner':q=>db('PUT',q.ruta,q.dato),'n.cambiar':q=>db('PATCH',q.ruta,q.dato),'n.borrar':q=>db('DELETE',q.ruta)
+  };
+  const FRASES=[[/EMAIL_EXISTS/,'Ese correo ya tiene cuenta. Toca Entrar.'],[/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/,'Ese correo y contraseña no coinciden. Si todavía no tienes cuenta, toca Soy nuevo.'],[/INVALID_EMAIL|MISSING_EMAIL/,'Ese correo no está bien escrito'],
+    [/TOO_MANY_ATTEMPTS/,'Demasiados intentos. Espera unos minutos o cambia tu contraseña.'],[/USER_DISABLED/,'Esa cuenta está desactivada'],[/WEAK_PASSWORD/,'La contraseña necesita al menos 6 caracteres'],[/^VENCIDA/,'Tu sesión terminó. Entra otra vez.'],
+    [/^40[13]/,'Falta publicar las reglas en Firebase (Realtime Database, Reglas).'],[/^SIN_RED/,'No hay internet'],[/^LENTO/,'No pude conectarme. Revisa tu internet y prueba otra vez.']];
+  const explicar=x=>(FRASES.find(f=>f[0].test(x.message))||[0,'Algo falló. Prueba otra vez.'])[1];
+  return {llamar:async(id,a,d)=>{let r,ok=true;try{if(!H[a])throw Error('?');r=await H[a](JSON.parse(d))}catch(x){ok=false;r=explicar(x)}window.resp(id,ok,r===undefined?null:r)}};
+})());
+document.addEventListener('touchstart',()=>{},{passive:true}); // sin esto, Safari no anima los botones al tocarlos
+/** En iPhone hay que agregarla a la pantalla de inicio antes de entrar: ahí queda guardada la sesión. */
+window.instalable=!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
